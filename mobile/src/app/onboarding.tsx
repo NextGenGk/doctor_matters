@@ -31,7 +31,7 @@ export default function OnboardingScreen() {
           onPress={() => router.push('/sign-in')}
         >
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={styles.buttonText}>Get started</Text>
+            <Text style={styles.buttonText}>Get Started</Text>
           </View>
           <View style={styles.iconCircle}>
             <ArrowRight size={20} color="#3B66C4" />
@@ -45,7 +45,7 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F1F0',
+    backgroundColor: '#f6f7f3',
   },
   imageContainer: {
     flex: 1,

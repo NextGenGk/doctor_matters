@@ -23,6 +23,7 @@ import { COLORS, FONTS } from '../constants/theme';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { AuthBadge } from '../components/AuthBadge';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TermsAgreementCheckbox } from '../components/TermsAgreementCheckbox';
 import { OtpInput } from '../components/OtpInput';
 
 type SignInResource = NonNullable<ReturnType<typeof useClerk>['client']['signIn']>;
@@ -43,6 +44,7 @@ export default function SignInScreen() {
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -129,6 +131,10 @@ export default function SignInScreen() {
     }
     if (!password) {
       setErrorMessage('Please enter your password.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setErrorMessage('Please agree to the Terms & Conditions and Privacy Policy to continue.');
       return;
     }
 
@@ -315,6 +321,15 @@ export default function SignInScreen() {
                   <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
 
+                <TermsAgreementCheckbox
+                  checked={acceptedTerms}
+                  onToggle={() => {
+                    setAcceptedTerms((v) => !v);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  error={!acceptedTerms && !!errorMessage}
+                />
+
                 {/* Sign In CTA Button (Blue) */}
                 <TouchableOpacity
                   style={[
@@ -345,6 +360,7 @@ export default function SignInScreen() {
                 <GoogleSignInButton
                   label="Continue with Google"
                   scheme="aurasutradoctor"
+                  disabled={!acceptedTerms}
                   onSuccess={handleGoogleSuccess}
                   onError={(err) => {
                     const msg = err?.errors?.[0]?.message || 'Google sign in was cancelled or failed';

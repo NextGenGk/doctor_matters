@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
-import { Home, Users, Calendar, Pill, Banknote } from 'lucide-react-native';
+import { Home, Users, Calendar, Pill, Wallet } from 'lucide-react-native';
 import { COLORS, FONTS } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -72,7 +72,7 @@ export default function BottomNav() {
 
         {/* 5. Finance */}
         <TouchableOpacity style={styles.navItem} onPress={() => navigateTo('/finance')}>
-          <Banknote size={24} color={pathname.startsWith('/finance') ? COLORS.primary : COLORS.gray} />
+          <Wallet size={24} color={pathname.startsWith('/finance') ? COLORS.primary : COLORS.gray} />
           <Text style={[styles.navText, pathname.startsWith('/finance') && styles.activeText]}>Finance</Text>
         </TouchableOpacity>
       </View>

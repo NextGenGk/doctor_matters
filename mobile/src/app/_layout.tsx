@@ -2,6 +2,7 @@ import '@/lib/cryptoPolyfill';
 import { configureDoseNotifications, subscribeToDoseNotificationTaps } from '@/lib/doseNotifications';
 import { registerPushNotifications, subscribeToPushTokenChanges } from '@/lib/pushNotifications';
 import { toMobileNotificationHref } from '@/lib/notificationRoute';
+import { isExpoGo } from '@/lib/notificationChannels';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
 import { ClerkProvider, useAuth } from '@clerk/expo';
@@ -59,7 +60,7 @@ const tokenCache = {
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 SystemUI.setBackgroundColorAsync(COLORS.primary).catch(() => {});
-SplashScreen.setOptions({ duration: 0, fade: false });
+if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
 
 function BrandedLaunchScreen() {
   return (
@@ -125,7 +126,7 @@ function RootLayoutNav() {
     // admin/verify, ...) is a legitimate destination and must NOT be bounced
     // back to the dashboard the moment it mounts: doing that is what made
     // "Join Video Call" instantly return to the schedule with a different tab.
-    const onAuthScreen = !seg || seg === 'sign-in' || seg === 'sign-up' || seg === 'explore';
+    const onAuthScreen = !seg || seg === 'onboarding' || seg === 'sign-in' || seg === 'sign-up' || seg === 'explore';
     if (isSignedIn && onAuthScreen) {
       router.replace('/(dashboard)');
     } else if (!isSignedIn && (inDashboard || (seg === 'video-call' || seg === 'chat'))) {

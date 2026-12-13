@@ -29,7 +29,7 @@ export function resolveApiBaseUrl(options: ResolveUrlOptions = {}): string {
 
   if (isDev && isNative && metroHost) {
     return normalized
-      ? normalized.replace(/^(https?:\/\/)[^/:]+/, '' + metroHost)
+      ? normalized.replace(/^(https?:\/\/)[^/:]+/, '$1' + metroHost)
       : 'http://' + metroHost + ':' + defaultPort;
   }
 
@@ -51,7 +51,7 @@ export interface FetchWithAuthOptions extends RequestInit {
   timeoutMs?: number;
 }
 
-const DEFAULT_TIMEOUT_MS = 15000;
+const DEFAULT_TIMEOUT_MS = 45000;
 
 export async function fetchWithAuth(
   arg1: string,
@@ -109,9 +109,10 @@ export async function fetchWithAuth(
     controller.abort();
   }, timeoutMs);
 
+  const onCallerAbort = () => controller.abort();
   if (callerSignal) {
     if (callerSignal.aborted) controller.abort();
-    else callerSignal.addEventListener('abort', () => controller.abort());
+    else callerSignal.addEventListener('abort', onCallerAbort);
   }
 
   try {
@@ -125,7 +126,7 @@ export async function fetchWithAuth(
     throw err;
   } finally {
     clearTimeout(timer);
-    if (callerSignal) callerSignal.removeEventListener('abort', () => controller.abort());
+    if (callerSignal) callerSignal.removeEventListener('abort', onCallerAbort);
   }
 }
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from 'lucide-react-native';
 import { COLORS, FONTS } from '@/constants/theme';
 
 const MONTH_NAMES = [
@@ -34,6 +34,7 @@ export function AppDatePickerModal({
   const [currentYear, setCurrentYear] = useState(initial.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(initial.getMonth());
   const [selectedDate, setSelectedDate] = useState<Date>(initial);
+  const [showYearPicker, setShowYearPicker] = useState(false);
 
   // Sync when reopened or value changes
   React.useEffect(() => {
@@ -42,8 +43,25 @@ export function AppDatePickerModal({
       setSelectedDate(v);
       setCurrentYear(v.getFullYear());
       setCurrentMonth(v.getMonth());
+      setShowYearPicker(false);
     }
   }, [visible, value]);
+
+  const minYear = minimumDate ? minimumDate.getFullYear() : 1900;
+  const maxYear = maximumDate ? maximumDate.getFullYear() : new Date().getFullYear() + 5;
+  const yearsList = React.useMemo(() => {
+    const arr: number[] = [];
+    for (let y = maxYear; y >= minYear; y--) arr.push(y);
+    return arr;
+  }, [minYear, maxYear]);
+
+  const handleSelectYear = (year: number) => {
+    setCurrentYear(year);
+    const maxDay = new Date(year, currentMonth + 1, 0).getDate();
+    const clampedDay = Math.min(selectedDate.getDate(), maxDay);
+    setSelectedDate(new Date(year, currentMonth, clampedDay, 12, 0, 0));
+    setShowYearPicker(false);
+  };
 
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const firstDayWeekday = new Date(currentYear, currentMonth, 1).getDay();
@@ -118,64 +136,95 @@ export function AppDatePickerModal({
 
           {/* Month & Year Navigation */}
           <View style={styles.navRow}>
-            <TouchableOpacity onPress={handlePrevMonth} style={styles.navArrow}>
-              <ChevronLeft size={20} color={COLORS.text} />
+            <TouchableOpacity onPress={handlePrevMonth} style={styles.navArrow} disabled={showYearPicker}>
+              <ChevronLeft size={20} color={showYearPicker ? COLORS.lightGray : COLORS.text} />
             </TouchableOpacity>
-            <Text style={styles.monthYearText}>
-              {MONTH_NAMES[currentMonth]} {currentYear}
-            </Text>
-            <TouchableOpacity onPress={handleNextMonth} style={styles.navArrow}>
-              <ChevronRight size={20} color={COLORS.text} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Weekday labels */}
-          <View style={styles.weekdaysRow}>
-            {WEEKDAY_NAMES.map((name, i) => (
-              <Text key={i} style={styles.weekdayText}>
-                {name}
+            <TouchableOpacity
+              onPress={() => setShowYearPicker((prev) => !prev)}
+              style={styles.monthYearTrigger}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.monthYearText}>
+                {MONTH_NAMES[currentMonth]} {currentYear}
               </Text>
-            ))}
+              {showYearPicker ? (
+                <ChevronUp size={16} color={COLORS.primary} />
+              ) : (
+                <ChevronDown size={16} color={COLORS.primary} />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleNextMonth} style={styles.navArrow} disabled={showYearPicker}>
+              <ChevronRight size={20} color={showYearPicker ? COLORS.lightGray : COLORS.text} />
+            </TouchableOpacity>
           </View>
 
-          {/* Days Grid */}
-          <View style={styles.grid}>
-            {daySlots.map((day, idx) => {
-              if (day === null) {
-                return <View key={`empty-${idx}`} style={styles.dayCell} />;
-              }
-              const selected = isSelected(day);
-              const disabled = isDisabled(day);
-
-              return (
-                <TouchableOpacity
-                  key={`day-${day}`}
-                  style={styles.dayCell}
-                  disabled={disabled}
-                  onPress={() => handleSelectDay(day)}
-                  activeOpacity={0.7}
-                >
-                  <View
-                    style={[
-                      styles.dayCellInner,
-                      selected && styles.dayCellSelected,
-                      disabled && styles.dayCellDisabled,
-                    ]}
+          {showYearPicker ? (
+            <ScrollView style={styles.yearScroll} contentContainerStyle={styles.yearGrid} showsVerticalScrollIndicator={false}>
+              {yearsList.map((yr) => {
+                const isActive = yr === currentYear;
+                return (
+                  <TouchableOpacity
+                    key={yr}
+                    style={[styles.yearCell, isActive && styles.yearCellActive]}
+                    onPress={() => handleSelectYear(yr)}
+                    activeOpacity={0.7}
                   >
-                    <Text
-                      style={[
-                        styles.dayText,
-                        selected && styles.dayTextSelected,
-                        disabled && styles.dayTextDisabled,
-                      ]}
+                    <Text style={[styles.yearText, isActive && styles.yearTextActive]}>{yr}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : (
+            <>
+              {/* Weekday labels */}
+              <View style={styles.weekdaysRow}>
+                {WEEKDAY_NAMES.map((name, i) => (
+                  <Text key={i} style={styles.weekdayText}>
+                    {name}
+                  </Text>
+                ))}
+              </View>
+
+              {/* Days Grid */}
+              <View style={styles.grid}>
+                {daySlots.map((day, idx) => {
+                  if (day === null) {
+                    return <View key={`empty-${idx}`} style={styles.dayCell} />;
+                  }
+                  const selected = isSelected(day);
+                  const disabled = isDisabled(day);
+
+                  return (
+                    <TouchableOpacity
+                      key={`day-${day}`}
+                      style={styles.dayCell}
+                      disabled={disabled}
+                      onPress={() => handleSelectDay(day)}
+                      activeOpacity={0.7}
                     >
-                      {day}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                      <View
+                        style={[
+                          styles.dayCellInner,
+                          selected && styles.dayCellSelected,
+                          disabled && styles.dayCellDisabled,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.dayText,
+                            selected && styles.dayTextSelected,
+                            disabled && styles.dayTextDisabled,
+                          ]}
+                        >
+                          {day}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
           {/* Action buttons */}
           <View style={styles.actions}>
@@ -238,10 +287,48 @@ const styles = StyleSheet.create({
   navArrow: {
     padding: 6,
   },
+  monthYearTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
   monthYearText: {
     fontSize: 16,
     fontFamily: FONTS.bold,
     color: COLORS.text,
+  },
+  yearScroll: {
+    maxHeight: 260,
+    marginBottom: 16,
+  },
+  yearGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  yearCell: {
+    width: '23%',
+    paddingVertical: 10,
+    borderRadius: 9999,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  yearCellActive: {
+    backgroundColor: COLORS.primary,
+  },
+  yearText: {
+    fontSize: 14,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.text,
+  },
+  yearTextActive: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.bold,
   },
   weekdaysRow: {
     flexDirection: 'row',
@@ -269,12 +356,15 @@ const styles = StyleSheet.create({
   dayCellInner: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: 9999,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayCellSelected: {
     backgroundColor: COLORS.primary,
+    borderRadius: 9999,
+    overflow: 'hidden',
   },
   dayCellDisabled: {
     opacity: 0.3,
