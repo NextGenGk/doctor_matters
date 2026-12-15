@@ -1,13 +1,19 @@
 import { Platform } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
 
 type NotificationsModule = typeof import('expo-notifications');
 
 export const PUSH_CHANNEL_ID = 'doctor-updates-v2';
 
+// SDK 57: `Constants.appOwnership` / `expoGoConfig` are deprecated and null in
+// Expo Go, so they silently return false and re-enable the crashing native
+// calls. `isRunningInExpoGo()` is the supported detection API.
+export const isExpoGo = Platform.OS !== 'web' && isRunningInExpoGo();
+
 const LEGACY_PUSH_CHANNEL_IDS = ['doctor-updates'];
 
 export async function ensurePushChannel(notifications: NotificationsModule): Promise<void> {
-  if (Platform.OS !== 'android') return;
+  if (Platform.OS !== 'android' || isExpoGo) return;
 
   await notifications.setNotificationChannelAsync(PUSH_CHANNEL_ID, {
     name: 'Doctor Updates',

@@ -2,6 +2,7 @@ import '@/lib/cryptoPolyfill';
 import { configureDoseNotifications, subscribeToDoseNotificationTaps } from '@/lib/doseNotifications';
 import { registerPushNotifications, subscribeToPushTokenChanges } from '@/lib/pushNotifications';
 import { toMobileNotificationHref } from '@/lib/notificationRoute';
+import { isExpoGo } from '@/lib/notificationChannels';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
 import { ClerkProvider, useAuth } from '@clerk/expo';
@@ -10,9 +11,10 @@ import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Image, StatusBar, Text, View, AppState } from 'react-native';
+import { ActivityIndicator, Image, Platform, StatusBar, Text, View, AppState } from 'react-native';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LanguageProvider } from '@/lib/LanguageContext';
@@ -59,12 +61,42 @@ const tokenCache = {
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 SystemUI.setBackgroundColorAsync(COLORS.primary).catch(() => {});
-SplashScreen.setOptions({ duration: 0, fade: false });
+if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
+
+function GlobalStatusBar() {
+  const insets = useSafeAreaInsets();
+  return (
+    <>
+      <ExpoStatusBar style="light" />
+      {Platform.OS === 'android' && (
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
+      )}
+      {insets.top > 0 && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: COLORS.primary,
+            zIndex: 9999,
+            elevation: 9999,
+          }}
+        />
+      )}
+    </>
+  );
+}
 
 function BrandedLaunchScreen() {
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.primary }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+      <ExpoStatusBar style="light" />
+      {Platform.OS === 'android' && (
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
+      )}
       <Image
         source={require('../../assets/images/splash-icon.png')}
         style={{ width: 160, height: 160, marginBottom: 20 }}
@@ -111,6 +143,9 @@ function RootLayoutNav() {
   useEffect(() => {
     try {
       StatusBar.setBarStyle('light-content', true);
+      if (Platform.OS === 'android') {
+        StatusBar.setBackgroundColor(COLORS.primary, true);
+      }
     } catch {
       // ignore if native status bar is unavailable
     }
@@ -125,7 +160,7 @@ function RootLayoutNav() {
     // admin/verify, ...) is a legitimate destination and must NOT be bounced
     // back to the dashboard the moment it mounts: doing that is what made
     // "Join Video Call" instantly return to the schedule with a different tab.
-    const onAuthScreen = !seg || seg === 'sign-in' || seg === 'sign-up' || seg === 'explore';
+    const onAuthScreen = !seg || seg === 'onboarding' || seg === 'sign-in' || seg === 'sign-up' || seg === 'explore';
     if (isSignedIn && onAuthScreen) {
       router.replace('/(dashboard)');
     } else if (!isSignedIn && (inDashboard || (seg === 'video-call' || seg === 'chat'))) {
@@ -166,7 +201,7 @@ export default function RootLayout() {
     // and crash with an opaque "useAuth can only be used within ClerkProvider" error.
     return (
       <SafeAreaProvider>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+        <GlobalStatusBar />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0', padding: 32 }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#030315', marginBottom: 8, textAlign: 'center' }}>
             Configuration Error
@@ -183,7 +218,6 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: COLORS.primary }}>
       <SafeAreaProvider>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
             <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
@@ -198,6 +232,7 @@ export default function RootLayout() {
           </QueryClientProvider>
           <Toast topOffset={50} />
         </ErrorBoundary>
+        <GlobalStatusBar />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

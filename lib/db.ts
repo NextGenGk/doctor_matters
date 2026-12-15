@@ -39,13 +39,14 @@ const sql = globalForPostgres.sql ?? postgres({
     ssl: isLocalDb ? false : { rejectUnauthorized: false },
     // Supabase transaction pooler (port 6543 / PgBouncer) does not support prepared statements
     prepare: false,
-    max: 5,
+    max: 15,
     idle_timeout: 20,
+    max_lifetime: 60 * 5,
     connect_timeout: 10,
+    keep_alive: 30,
 });
 
 if (process.env.NODE_ENV !== 'production') {
-    globalForPostgres.sql = undefined;
     globalForPostgres.sql = sql;
 }
 

@@ -434,11 +434,62 @@ export default function DoctorProfileScreen() {
     showToast(t('Clinic location set'), undefined, 'success');
   };
 
+  const normalizePhone10 = (raw: string) => {
+    const digits = (raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+    return digits.slice(0, 10);
+  };
+
+  const sanitizeLetters = (raw: string, maxLen = 60) =>
+    raw.replace(/[^a-zA-Z\s.'-]/g, '').slice(0, maxLen);
+
+  const isValidIndianPhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    return /^[6-9]\d{9}$/.test(digits) && !/^(\d)\1{9}$/.test(digits);
+  };
+
   const handleProfileSubmit = async () => {
+    const trimmedName = (formData.name || '').trim();
+    if (trimmedName.length < 2) {
+      showToast('Invalid Name', 'Please enter your valid full name (at least 2 characters).', 'error');
+      return;
+    }
+
+    const phoneDigits = normalizePhone10(formData.phone || '');
+    if (formData.phone?.trim() && !isValidIndianPhone(phoneDigits)) {
+      showToast('Invalid Phone Number', 'Please enter a valid 10-digit mobile number.', 'error');
+      return;
+    }
+
+    if (formData.years_of_experience?.trim()) {
+      const exp = Number(formData.years_of_experience);
+      if (!Number.isInteger(exp) || exp < 0 || exp > 70) {
+        showToast('Invalid Experience', 'Years of experience must be between 0 and 70.', 'error');
+        return;
+      }
+    }
+
+    if (formData.consultation_fee?.trim()) {
+      const fee = Number(formData.consultation_fee);
+      if (!Number.isFinite(fee) || fee < 1 || fee > 50000) {
+        showToast('Invalid Consultation Fee', 'Consultation fee must be between ₹1 and ₹50,000.', 'error');
+        return;
+      }
+    }
+
+    if (formData.postal_code?.trim() && !/^\d{6}$/.test(formData.postal_code.trim())) {
+      showToast('Invalid Pincode', 'Please enter a valid 6-digit pincode.', 'error');
+      return;
+    }
+
     setSaving(true);
     try {
       const token = await getToken();
-      await updateProfileMutation.mutateAsync({ uid, data: formData, token });
+      await updateProfileMutation.mutateAsync({
+        uid,
+        data: { ...formData, name: trimmedName, phone: phoneDigits || formData.phone },
+        token,
+      });
       // The doctor row now exists, so a registration that failed during sign-in
       // can succeed and enable background/terminated push delivery.
       await registerPushNotifications(getToken);
@@ -451,6 +502,36 @@ export default function DoctorProfileScreen() {
   };
 
   const handleBankSubmit = async () => {
+    const holder = (bankForm.accountHolderName || '').trim();
+    if (holder.length < 2) {
+      showToast('Invalid Holder Name', 'Please enter the account holder name (at least 2 characters).', 'error');
+      return;
+    }
+
+    if (payoutMethod === 'bank') {
+      const acc = (bankForm.accountNumber || '').replace(/\D/g, '');
+      const ifsc = (bankForm.ifscCode || '').trim().toUpperCase();
+      const bank = (bankForm.bankName || '').trim();
+      if (!/^\d{9,18}$/.test(acc)) {
+        showToast('Invalid Account Number', 'Account number must be 9 to 18 digits.', 'error');
+        return;
+      }
+      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+        showToast('Invalid IFSC Code', 'Please enter a valid 11-character IFSC code (e.g. SBIN0001234).', 'error');
+        return;
+      }
+      if (bank.length < 2) {
+        showToast('Invalid Bank Name', 'Please enter your bank name.', 'error');
+        return;
+      }
+    } else {
+      const upi = (bankForm.payoutUpiId || '').trim();
+      if (!/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/.test(upi)) {
+        showToast('Invalid UPI ID', 'Please enter a valid UPI ID (e.g. name@upi).', 'error');
+        return;
+      }
+    }
+
     setSavingBank(true);
     try {
       const token = await getToken();
@@ -581,12 +662,12 @@ export default function DoctorProfileScreen() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Full Name</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.name} onChangeText={(t) => setFormData({...formData, name: t})} placeholder="John Doe" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.name} onChangeText={(t) => setFormData({...formData, name: sanitizeLetters(t, 60)})} maxLength={60} placeholder="John Doe" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Phone</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.phone} onChangeText={(t) => setFormData({...formData, phone: t})} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={normalizePhone10(formData.phone)} onChangeText={(t) => setFormData({...formData, phone: t.replace(/\D/g, '').slice(0, 10)})} maxLength={10} keyboardType="phone-pad" placeholder="10-digit mobile number" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={{ paddingVertical: 12, paddingHorizontal: 14 }}>
@@ -620,22 +701,22 @@ export default function DoctorProfileScreen() {
           <View style={styles.cardGroup}>
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Qualification</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.qualification} onChangeText={(t) => setFormData({...formData, qualification: t})} placeholder="MBBS, MD" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.qualification} onChangeText={(t) => setFormData({...formData, qualification: t.slice(0, 80)})} maxLength={80} placeholder="MBBS, MD" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Registration No.</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.registration_number} onChangeText={(t) => setFormData({...formData, registration_number: t})} placeholder="e.g. 12345" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.registration_number} onChangeText={(t) => setFormData({...formData, registration_number: t.replace(/[^a-zA-Z0-9\-\/]/g, '').slice(0, 30)})} maxLength={30} placeholder="e.g. 12345" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Years of Exp</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.years_of_experience} onChangeText={(t) => setFormData({...formData, years_of_experience: t})} keyboardType="number-pad" placeholder="Years" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.years_of_experience} onChangeText={(t) => setFormData({...formData, years_of_experience: t.replace(/\D/g, '').slice(0, 2)})} maxLength={2} keyboardType="number-pad" placeholder="Years" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Consultation Fee</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.consultation_fee} onChangeText={(t) => setFormData({...formData, consultation_fee: t})} keyboardType="number-pad" placeholder="Fee in ₹" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.consultation_fee} onChangeText={(t) => setFormData({...formData, consultation_fee: t.replace(/\D/g, '').slice(0, 5)})} maxLength={5} keyboardType="number-pad" placeholder="Fee in ₹" placeholderTextColor={COLORS.gray} />
             </View>
           </View>
 
@@ -738,12 +819,12 @@ export default function DoctorProfileScreen() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>City</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.city} onChangeText={(t) => setFormData({...formData, city: t})} placeholder="City" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.city} onChangeText={(t) => setFormData({...formData, city: sanitizeLetters(t, 50)})} maxLength={50} placeholder="City" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>State</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.state} onChangeText={(t) => setFormData({...formData, state: t})} placeholder="State" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.state} onChangeText={(t) => setFormData({...formData, state: sanitizeLetters(t, 50)})} maxLength={50} placeholder="State" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.geoSection}>
@@ -862,7 +943,7 @@ export default function DoctorProfileScreen() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Holder Name</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={bankForm.accountHolderName} onChangeText={t => setBankForm({...bankForm, accountHolderName: t})} placeholder="Name on account" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={bankForm.accountHolderName} onChangeText={t => setBankForm({...bankForm, accountHolderName: sanitizeLetters(t, 60)})} maxLength={60} placeholder="Name on account" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             
@@ -870,23 +951,23 @@ export default function DoctorProfileScreen() {
               <>
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}><TranslatedText>Account No.</TranslatedText></Text>
-                  <TextInput style={styles.rowInput} value={bankForm.accountNumber} onChangeText={t => setBankForm({...bankForm, accountNumber: t})} placeholder="Account number" placeholderTextColor={COLORS.gray} keyboardType="number-pad" />
+                  <TextInput style={styles.rowInput} value={bankForm.accountNumber} onChangeText={t => setBankForm({...bankForm, accountNumber: t.replace(/\D/g, '').slice(0, 18)})} maxLength={18} placeholder="Account number" placeholderTextColor={COLORS.gray} keyboardType="number-pad" />
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}><TranslatedText>IFSC Code</TranslatedText></Text>
-                  <TextInput style={styles.rowInput} value={bankForm.ifscCode} onChangeText={t => setBankForm({...bankForm, ifscCode: t})} placeholder="e.g. SBIN0001234" placeholderTextColor={COLORS.gray} autoCapitalize="characters" />
+                  <TextInput style={styles.rowInput} value={bankForm.ifscCode} onChangeText={t => setBankForm({...bankForm, ifscCode: t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11)})} maxLength={11} placeholder="e.g. SBIN0001234" placeholderTextColor={COLORS.gray} autoCapitalize="characters" />
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}><TranslatedText>Bank Name</TranslatedText></Text>
-                  <TextInput style={styles.rowInput} value={bankForm.bankName} onChangeText={t => setBankForm({...bankForm, bankName: t})} placeholder="Bank name" placeholderTextColor={COLORS.gray} />
+                  <TextInput style={styles.rowInput} value={bankForm.bankName} onChangeText={t => setBankForm({...bankForm, bankName: sanitizeLetters(t, 60)})} maxLength={60} placeholder="Bank name" placeholderTextColor={COLORS.gray} />
                 </View>
               </>
             ) : (
               <View style={styles.row}>
                 <Text style={styles.rowLabel}><TranslatedText>UPI ID</TranslatedText></Text>
-                <TextInput style={styles.rowInput} value={bankForm.payoutUpiId} onChangeText={t => setBankForm({...bankForm, payoutUpiId: t})} placeholder="name@upi" placeholderTextColor={COLORS.gray} />
+                <TextInput style={styles.rowInput} value={bankForm.payoutUpiId} onChangeText={t => setBankForm({...bankForm, payoutUpiId: t.replace(/\s/g, '').slice(0, 60)})} maxLength={60} autoCapitalize="none" placeholder="name@upi" placeholderTextColor={COLORS.gray} />
               </View>
             )}
           </View>

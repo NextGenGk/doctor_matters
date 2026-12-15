@@ -261,21 +261,26 @@ export function CallProvider({ children }: { children: ReactNode }) {
       return;
     }
     void refresh();
-    const interval = window.setInterval(() => { void refresh(); }, 2000);
+    // No constant polling (DB/egress quota): refresh on focus/visibility, and only poll while a call is active/ringing.
+    const delayMs = session?.status === 'ringing' || session?.status === 'active' ? 5000 : null;
+    const interval = delayMs ? window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, delayMs) : null;
     const onVisible = () => {
       if (!document.hidden) void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.clearInterval(interval);
+      if (interval) window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refresh, stopRingtone, token]);
+  }, [refresh, session?.status, stopRingtone, token]);
 
   useEffect(() => {
+    if (session?.status !== 'ringing') return;
     const tick = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(tick);
-  }, []);
+  }, [session?.status]);
 
   const countdown = useMemo(() => {
     if (!session?.ringExpiresAt || session.status !== 'ringing') return 60;

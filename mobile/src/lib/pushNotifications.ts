@@ -4,7 +4,7 @@ import * as Device from 'expo-device';
 import type { DevicePushToken } from 'expo-notifications';
 import { ensureNotificationPermission } from './doseNotifications';
 import { fetchWithAuth } from './fetchWithAuth';
-import { ensurePushChannel } from './notificationChannels';
+import { ensurePushChannel, isExpoGo } from './notificationChannels';
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -54,6 +54,8 @@ async function registerExpoToken(
   const notifications = Notifications;
   if (!notifications || !Device.isDevice) return;
 
+  if (Platform.OS === 'android' && isExpoGo) return;
+
   const granted = await ensureNotificationPermission();
   if (!granted) return;
 
@@ -85,6 +87,7 @@ export function subscribeToPushTokenChanges(
 ): () => void {
   const notifications = Notifications;
   if (!notifications) return () => {};
+  if (Platform.OS === 'android' && isExpoGo) return () => {};
 
   // This listener fires with the *native* FCM/APNs token, not the Expo push
   // token. Saving it directly always failed backend validation, so refresh the
@@ -103,6 +106,7 @@ export async function unregisterPushNotifications(
 ): Promise<void> {
   const notifications = Notifications;
   if (!notifications) return;
+  if (Platform.OS === 'android' && isExpoGo) return;
 
   try {
     const project = await projectId();

@@ -189,7 +189,7 @@ export function SwipeAction({
 
 const styles = StyleSheet.create({
   container: {
-    height: 54,
+    height: KNOB_SIZE + TRACK_PADDING * 2 + 2,
     borderRadius: 16,
     backgroundColor: '#6F94E0',
     borderWidth: 1,
@@ -203,11 +203,7 @@ const styles = StyleSheet.create({
     borderColor: '#059669',
   },
   track: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -250,7 +246,7 @@ const styles = StyleSheet.create({
     top: TRACK_PADDING,
     width: KNOB_SIZE,
     height: KNOB_SIZE,
-    borderRadius: 13,
+    borderRadius: 12,
     backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',

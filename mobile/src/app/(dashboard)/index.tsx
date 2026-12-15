@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, StyleSheet, Image, Linking, RefreshControl, TextInput } from 'react-native';
-import { Calendar, Video, MapPin, Check, User, RefreshCw, FileText, ChevronRight, X, MessageSquare, Bell, ArrowRight, Users, Pill, Banknote, Search } from 'lucide-react-native';
+import { Calendar, Video, MapPin, Check, User, RefreshCw, FileText, ChevronRight, X, MessageSquare, Bell, ArrowRight, Users, Pill, Wallet, Search } from 'lucide-react-native';
 import { BrandHeaderPattern } from '@/components/BrandHeaderPattern';
 import { SwipeAction } from '@/components/SwipeAction';
 import { TranslatedText } from '@/components/TranslatedText';
@@ -535,7 +535,7 @@ export default function AppointmentsScreen() {
                   activeOpacity={0.65}
                 >
                   <View style={[styles.quickActionIcon, { backgroundColor: COLORS.secondary }]}>
-                    <Banknote size={20} color={COLORS.primary} />
+                    <Wallet size={20} color={COLORS.primary} />
                   </View>
                   <View style={styles.quickActionContent}>
                     <Text style={styles.quickActionTitle}><TranslatedText>Finance & Earnings</TranslatedText></Text>
@@ -1467,7 +1467,6 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     color: '#334155',
     lineHeight: 19,
-    paddingLeft: 31,
   },
   mainActionBtn: {
     flexDirection: 'row',

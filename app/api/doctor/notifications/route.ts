@@ -88,123 +88,89 @@ export async function GET() {
             `;
         }
 
-        const enrichedNotifications = await Promise.all(
-            (notifications || []).map(async (n: any) => {
-                let meta = n.metadata;
-                if (typeof meta === 'string') {
-                    try { meta = JSON.parse(meta); } catch {}
-                }
-                if (typeof meta === 'string') {
-                    try { meta = JSON.parse(meta); } catch {}
-                }
+        // Resolve the patient name/avatar referenced by the page of notifications
+        // with two batched queries. The previous implementation queried once (or
+        // more) per notification — up to ~300 sequential queries for 50 rows —
+        // which saturated the 5-connection pool and made every other route wait
+        // ~60s. Batched lookups keep the whole request to a couple of queries.
+        const items: any[] = notifications || [];
+        const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-                const appointmentId = meta?.appointment_id || meta?.aid || null;
-                const patientId = meta?.pid || null;
-                const appointmentRelated =
-                    n.type === 'appointment' ||
-                    ['appointment_status', 'appointment_cancelled', 'mode_change'].includes(String(n.type || '')) ||
-                    /appointment|consultation|refund|patient/i.test(`${n.title || ''} ${n.body || ''}`);
+        const parseMeta = (n: any) => {
+            let meta = n.metadata;
+            if (typeof meta === 'string') {
+                try { meta = JSON.parse(meta); } catch {}
+            }
+            if (typeof meta === 'string') {
+                try { meta = JSON.parse(meta); } catch {}
+            }
+            return meta && typeof meta === 'object' ? meta : {};
+        };
 
-                let imageUrl = meta?.image_url || meta?.avatar_url || n.image_url || null;
-                let patientName = meta?.patient_name || n.patient_name || null;
+        const metas = new Map<any, any>();
+        const aids = new Set<string>();
+        const pids = new Set<string>();
+        for (const n of items) {
+            const meta = parseMeta(n);
+            metas.set(n, meta);
+            const aid = meta?.appointment_id || meta?.aid || null;
+            const pid = meta?.pid || null;
+            if (aid && UUID_RE.test(String(aid))) aids.add(String(aid));
+            if (pid && UUID_RE.test(String(pid))) pids.add(String(pid));
+        }
 
-                try {
-                    // 1. Resolve the exact appointment.
-                    if (appointmentId) {
-                        const [apt] = await sql`
-                            SELECT p.pid, u.name as patient_name, u.profile_image_url
-                            FROM appointments a
-                            JOIN patients p ON a.pid = p.pid
-                            JOIN users u ON p.uid = u.uid
-                            WHERE a.aid = ${appointmentId} AND a.did = ${auth.data.did}
-                            LIMIT 1
-                        `;
-                        if (apt) {
-                            imageUrl = apt.profile_image_url || imageUrl;
-                            patientName = patientName || apt.patient_name;
-                        }
-                    }
+        type PatientInfo = { pid: string; patient_name: string | null; profile_image_url: string | null };
+        const byAid = new Map<string, PatientInfo>();
+        const byPid = new Map<string, PatientInfo>();
 
-                    // 2. Resolve by patient id if present.
-                    if (patientId && (!imageUrl || !patientName)) {
-                        const [patient] = await sql`
-                            SELECT p.pid, u.name as patient_name, u.profile_image_url
-                            FROM patients p
-                            JOIN users u ON p.uid = u.uid
-                            WHERE p.pid = ${patientId}
-                              AND EXISTS (
-                                  SELECT 1 FROM appointments a
-                                  WHERE a.pid = p.pid AND a.did = ${auth.data.did}
-                              )
-                            LIMIT 1
-                        `;
-                        if (patient) {
-                            imageUrl = imageUrl || patient.profile_image_url || null;
-                            patientName = patientName || patient.patient_name;
-                        }
-                    }
+        if (aids.size > 0) {
+            const rows: any[] = await sql`
+                SELECT a.aid, p.pid, u.name AS patient_name, u.profile_image_url
+                FROM appointments a
+                JOIN patients p ON a.pid = p.pid
+                JOIN users u ON p.uid = u.uid
+                WHERE a.aid = ANY(${[...aids]}::uuid[]) AND a.did = ${auth.data.did}
+            `;
+            for (const row of rows) byAid.set(String(row.aid), row);
+        }
 
-                    // 3. Match the patient name from the notification body.
-                    if (appointmentRelated && (!imageUrl || !patientName)) {
-                        const body = String(n.body || '');
-                        const candidates: string[] = [];
-                        const withMatch = body.match(/(?:with|by)\s+([^.]+?)(?:\s+(?:is|was|on|has|requested)\b|\.|$)/i);
-                        if (withMatch) candidates.push(withMatch[1]);
-                        const requestedMatch = body.match(/^([A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3})\s+requested/i);
-                        if (requestedMatch) candidates.push(requestedMatch[1]);
-                        const doseMatch = body.match(/^(.+?)\s+has a scheduled dose/i);
-                        if (doseMatch) candidates.push(doseMatch[1]);
+        if (pids.size > 0) {
+            const rows: any[] = await sql`
+                SELECT p.pid, u.name AS patient_name, u.profile_image_url
+                FROM patients p
+                JOIN users u ON p.uid = u.uid
+                WHERE p.pid = ANY(${[...pids]}::uuid[])
+                  AND EXISTS (
+                      SELECT 1 FROM appointments a
+                      WHERE a.pid = p.pid AND a.did = ${auth.data.did}
+                  )
+            `;
+            for (const row of rows) byPid.set(String(row.pid), row);
+        }
 
-                        for (const candidate of candidates) {
-                            const searchedName = candidate.trim();
-                            if (!searchedName) continue;
-                            const [matchedPatient] = await sql`
-                                SELECT p.pid, u.name as patient_name, u.profile_image_url
-                                FROM patients p
-                                JOIN users u ON p.uid = u.uid
-                                WHERE u.name ILIKE ${'%' + searchedName + '%'}
-                                  AND EXISTS (
-                                      SELECT 1 FROM appointments a
-                                      WHERE a.pid = p.pid AND a.did = ${auth.data.did}
-                                  )
-                                LIMIT 1
-                            `;
-                            if (matchedPatient) {
-                                imageUrl = imageUrl || matchedPatient.profile_image_url || null;
-                                patientName = patientName || matchedPatient.patient_name;
-                                break;
-                            }
-                        }
-                    }
+        const enrichedNotifications = items.map((n: any) => {
+            const meta = metas.get(n) || {};
+            const appointmentId = meta?.appointment_id || meta?.aid || null;
+            const patientId = meta?.pid || null;
 
-                    // 4. Fallback: most recent patient this doctor has seen.
-                    if (appointmentRelated && !imageUrl) {
-                        const [apt] = await sql`
-                            SELECT p.pid, u.name as patient_name, u.profile_image_url
-                            FROM appointments a
-                            JOIN patients p ON a.pid = p.pid
-                            JOIN users u ON p.uid = u.uid
-                            WHERE a.did = ${auth.data.did}
-                            ORDER BY a.created_at DESC
-                            LIMIT 1
-                        `;
-                        if (apt) {
-                            imageUrl = imageUrl || apt.profile_image_url || null;
-                            patientName = patientName || apt.patient_name;
-                        }
-                    }
-                } catch (fallbackErr) {
-                    console.error('Error resolving notification patient image:', fallbackErr);
-                }
+            let imageUrl = meta?.image_url || meta?.avatar_url || n.image_url || null;
+            let patientName = meta?.patient_name || n.patient_name || null;
 
-                return {
-                    ...n,
-                    image_url: imageUrl,
-                    avatar_url: imageUrl,
-                    patient_name: patientName,
-                };
-            })
-        );
+            const matched =
+                (appointmentId ? byAid.get(String(appointmentId)) : undefined) ||
+                (patientId ? byPid.get(String(patientId)) : undefined);
+            if (matched) {
+                imageUrl = imageUrl || matched.profile_image_url || null;
+                patientName = patientName || matched.patient_name;
+            }
+
+            return {
+                ...n,
+                image_url: imageUrl,
+                avatar_url: imageUrl,
+                patient_name: patientName,
+            };
+        });
 
         return NextResponse.json({
             success: true,
