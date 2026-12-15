@@ -20,13 +20,6 @@ export default function PrescriptionProgressPage() {
 
   useEffect(() => {
     fetchProgressData();
-
-    // Poll for real-time updates every 5 seconds
-    const interval = setInterval(() => {
-        fetchProgressData();
-    }, 5000);
-
-    return () => clearInterval(interval);
   }, [prescriptionId]);
 
   async function fetchProgressData() {

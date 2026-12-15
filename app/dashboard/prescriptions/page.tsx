@@ -127,8 +127,8 @@ function PrescriptionsContent() {
         };
       },
       enabled: !!token,
-      staleTime: Infinity,
-      refetchInterval: 15000,
+      staleTime: 60_000,
+      refetchOnWindowFocus: true,
     }))
   });
 

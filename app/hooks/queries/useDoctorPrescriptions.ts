@@ -30,8 +30,8 @@ export function useDoctorPrescriptions(did: string | null, token: string | null)
       if (!data.success) throw new Error(data.error || 'Prescriptions fetch failed');
       return data.prescriptions || [];
     },
-    staleTime: 5000, // 5 seconds
-    refetchInterval: 5000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
     enabled: !!(did && did.length > 0 && token),
   });
 }

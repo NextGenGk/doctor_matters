@@ -87,7 +87,8 @@ export function useDoctorNotifications(token: AuthToken) {
       }
     },
     enabled: !!token,
-    refetchInterval: 30000,
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
   });
 }
 export function useDoctorClinics(token: AuthToken) {
@@ -245,7 +246,8 @@ export function useDoctorAppointments(uid: string | null, token: AuthToken, hasA
       return normalizeAppointments(data?.appointments ?? data?.data ?? data);
     },
     enabled: !!token && !!uid,
-    refetchInterval: 20000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -542,7 +544,7 @@ export function useDoctorWallet(
       }
     },
     enabled: !!token && enabled,
-    staleTime: 0,
-    refetchInterval: 15_000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
 }
