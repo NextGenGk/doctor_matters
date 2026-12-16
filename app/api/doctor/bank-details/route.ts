@@ -218,7 +218,7 @@ export async function POST(request: NextRequest) {
                 ${detailsHtml}
               </ul>
               <p style="margin-top: 24px;">
-                <a href="${process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3003'}/dashboard/doctors/${doctor.did}/edit" style="background-color: #10b981; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">
+                <a href="${process.env.ADMIN_URL || process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3003'}/dashboard/doctors/${doctor.did}/edit" style="background-color: #10b981; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">
                   Review & Verify in Admin Panel
                 </a>
               </p>

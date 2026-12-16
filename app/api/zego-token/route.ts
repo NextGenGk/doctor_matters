@@ -15,8 +15,8 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const appID = parseInt(process.env.NEXT_PUBLIC_ZEGO_APP_ID!);
-        const serverSecret = process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET!;
+        const appID = parseInt(process.env.ZEGO_APP_ID || process.env.NEXT_PUBLIC_ZEGO_APP_ID || '', 10);
+        const serverSecret = (process.env.ZEGO_SERVER_SECRET || process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET)!;
 
         if (!appID || !serverSecret) {
             console.error('[ZEGO TOKEN] Missing credentials');

@@ -116,7 +116,7 @@ export async function GET(req: Request) {
                                 <tr><td style="padding: 10px 0; color: #64748b; border-top: 1px solid #f1f5f9;">Registered At</td><td style="padding: 10px 0; font-weight: 600; color: #0f172a; border-top: 1px solid #f1f5f9;">${regTime}</td></tr>
                             </table>
                             <p style="margin: 24px 0 0; text-align: center;">
-                                <a href="${process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3003'}/dashboard/doctors" style="background: #2563eb; color: #fff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: 600; display: inline-block;">View in Admin Panel</a>
+                                <a href="${process.env.ADMIN_URL || process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3003'}/dashboard/doctors" style="background: #2563eb; color: #fff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: 600; display: inline-block;">View in Admin Panel</a>
                             </p>
                         </div>
                         <div style="background: #f8fafc; padding: 16px; text-align: center; color: #94a3b8; font-size: 12px;">

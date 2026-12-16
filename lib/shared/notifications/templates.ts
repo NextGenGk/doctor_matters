@@ -205,7 +205,7 @@ export function generateAppointmentCreatedEmail({
                     <div class="button-container">
                       ${(mode === 'online' || mode === 'video') && meetingLink
                         ? `<a href="${meetingLink}" class="button">Join Video Call</a>`
-                        : `<a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://aurasutra.com'}/dashboard/appointments" class="button">View Appointment</a>`
+                        : `<a href="${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://aurasutra.com'}/dashboard/appointments" class="button">View Appointment</a>`
                       }
                     </div>
                   ` : ''}
