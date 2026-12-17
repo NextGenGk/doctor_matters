@@ -72,43 +72,6 @@ async function notifyPatientPrescription(
     }
 }
 
-// Mirror the DB trigger's frequency-to-times mapping
-function parseFrequencyTimes(frequency: string): string[] {
-    const f = (frequency || '').toLowerCase().trim();
-    if (f.includes('twice') || f.includes('2 times') || f.includes('two times') ||
-        f.includes('morning') && f.includes('night') || f.includes('morning') && f.includes('evening')) {
-        return ['09:00', '21:00'];
-    }
-    if (f.includes('thrice') || f.includes('3 times') || f.includes('three times') ||
-        f.includes('morning') && f.includes('afternoon') && f.includes('night') ||
-        f.includes('morning') && f.includes('afternoon') && f.includes('evening')) {
-        return ['09:00', '14:00', '21:00'];
-    }
-    if (f.includes('4 times') || f.includes('four times')) {
-        return ['08:00', '12:00', '16:00', '20:00'];
-    }
-    if (f.includes('bedtime') || (f.includes('night') && !f.includes('morning'))) {
-        return ['22:00'];
-    }
-    if (f.includes('afternoon') || f.includes('lunch')) {
-        return ['14:00'];
-    }
-    if (f.includes('morning') || f.includes('breakfast')) {
-        return ['08:00'];
-    }
-    return ['09:00']; // default: once daily
-}
-
-function parseDurationDays(duration: string): number {
-    const d = (duration || '').toLowerCase().trim();
-    const num = parseInt(d) || 0;
-    if (d.includes('month')) return (num || 1) * 30;
-    if (d.includes('week')) return (num || 1) * 7;
-    if (d.includes('day')) return num || 7;
-    if (num > 0) return num;
-    return 7; // default
-}
-
 export async function POST(request: NextRequest, { params }: { params: { prescription_id: string } }) {
     const auth = await requireDoctor();
     if (!auth.ok) return auth.response;
