@@ -38,13 +38,14 @@ export function AppDatePickerModal({
 
   // Sync when reopened or value changes
   React.useEffect(() => {
-    if (visible) {
+    if (!visible) return;
+    queueMicrotask(() => {
       const v = value && !isNaN(value.getTime()) ? value : new Date();
       setSelectedDate(v);
       setCurrentYear(v.getFullYear());
       setCurrentMonth(v.getMonth());
       setShowYearPicker(false);
-    }
+    });
   }, [visible, value]);
 
   const minYear = minimumDate ? minimumDate.getFullYear() : 1900;

@@ -259,7 +259,7 @@ export default function DoctorVideoCallScreen() {
   if (!initialized || isIdentityLoading) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        <StatusBar barStyle="light-content" animated />
         {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
@@ -272,7 +272,7 @@ export default function DoctorVideoCallScreen() {
   if (!currentSession && !callEnded) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        <StatusBar barStyle="light-content" animated />
         {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.header}>
           <Text style={styles.title}>Live Consultation</Text>
@@ -303,11 +303,7 @@ export default function DoctorVideoCallScreen() {
 
   return (
     <SafeAreaView style={[styles.container, callEnded && styles.postCallContainer]} edges={['bottom', 'left', 'right']}>
-      <StatusBar 
-        barStyle="light-content" 
-        backgroundColor={COLORS.primary}
-        animated 
-      />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={[styles.header, callEnded && styles.postCallHeader]}>
         <View>

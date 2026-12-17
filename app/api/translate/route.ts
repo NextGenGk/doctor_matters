@@ -16,11 +16,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, result: text });
     }
 
+    const lingoApiKey = process.env.LINGODOTDEV_API_KEY;
+    if (!lingoApiKey) {
+      return NextResponse.json(
+        { success: false, error: 'Translation service is not configured' },
+        { status: 500 }
+      );
+    }
+
     // Dynamically import Lingo.dev SDK (server-side only)
     const { LingoDotDevEngine } = await import('lingo.dev/sdk');
-    
+
     const lingoDotDev = new LingoDotDevEngine({
-      apiKey: process.env.LINGODOTDEV_API_KEY || process.env.NEXT_PUBLIC_LINGODOTDEV_API_KEY || '',
+      apiKey: lingoApiKey,
       batchSize: 100,
       idealBatchItemSize: 1000,
     });

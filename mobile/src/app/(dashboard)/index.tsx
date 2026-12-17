@@ -37,12 +37,18 @@ export default function AppointmentsScreen() {
   const unreadNotifs = notifData?.unreadCount ?? aptsData?.pending?.length ?? 0;
   const queryClient = useQueryClient();
 
+  const hasFocusedOnceRef = React.useRef(false);
+  const lastFocusInvalidateRef = React.useRef(0);
+
   useFocusEffect(
     React.useCallback(() => {
-      if (uid) {
+      if (!hasFocusedOnceRef.current) {
+        hasFocusedOnceRef.current = true;
+        return;
+      }
+      if (uid && Date.now() - lastFocusInvalidateRef.current > 15_000) {
+        lastFocusInvalidateRef.current = Date.now();
         queryClient.invalidateQueries({ queryKey: ['doctorAppointments'] });
-        queryClient.invalidateQueries({ queryKey: ['doctorProfile'] });
-        queryClient.invalidateQueries({ queryKey: ['doctorFinance'] });
         queryClient.invalidateQueries({ queryKey: ['doctorNotifications'] });
       }
     }, [uid, queryClient])
@@ -56,7 +62,9 @@ export default function AppointmentsScreen() {
     const hit = order.find((t) =>
       (aptsData[t] as any[]).some((a) => String(a?.aid ?? a?.id ?? a?._id ?? '') === String(focusAid))
     );
-    if (hit && hit !== activeTab) setActiveTab(hit);
+    if (hit && hit !== activeTab) {
+      queueMicrotask(() => setActiveTab(hit));
+    }
     router.setParams({ focusAid: undefined } as any);
   }, [focusAid, aptsData, activeTab, router]);
 

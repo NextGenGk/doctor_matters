@@ -34,11 +34,11 @@ export default function ErrorBoundary({
             Try again
           </button>
           <Link
-            href="/dashboard"
+            href="/"
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50"
           >
             <Home className="h-4 w-4 text-slate-500" />
-            Back to Dashboard
+            Back to Home
           </Link>
         </div>
       </div>

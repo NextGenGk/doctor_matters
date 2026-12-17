@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { View, TextInput, StyleSheet, NativeSyntheticEvent, TextInputKeyPressEventData } from 'react-native';
+import { View, TextInput, StyleSheet, type TextInputKeyPressEvent } from 'react-native';
 
 interface OtpInputProps {
   length?: number;
@@ -18,24 +18,9 @@ export function OtpInput({
   const activeBorderColor = '#5C85D9';
   const activeBgColor = '#EFF6FF';
 
-  const [digits, setDigits] = useState<string[]>(() => {
-    const arr = Array(length).fill('');
-    for (let i = 0; i < Math.min(value.length, length); i++) {
-      arr[i] = value[i];
-    }
-    return arr;
-  });
-
+  const digits = Array.from({ length }, (_, i) => value[i] ?? '');
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
-  const inputRefs = useRef<(TextInput | null)[]>([]);
-
-  useEffect(() => {
-    const arr = Array(length).fill('');
-    for (let i = 0; i < Math.min(value.length, length); i++) {
-      arr[i] = value[i];
-    }
-    setDigits(arr);
-  }, [value, length]);
+  const inputRefs = useRef<(React.ComponentRef<typeof TextInput> | null)[]>([]);
 
   const handleChangeText = (text: string, index: number) => {
     // Handle paste of whole code
@@ -45,7 +30,6 @@ export function OtpInput({
       for (let i = 0; i < clean.length && index + i < length; i++) {
         newDigits[index + i] = clean[i];
       }
-      setDigits(newDigits);
       onChange(newDigits.join(''));
       const nextFocus = Math.min(index + clean.length, length - 1);
       inputRefs.current[nextFocus]?.focus();
@@ -55,7 +39,6 @@ export function OtpInput({
     const char = clean.slice(-1);
     const newDigits = [...digits];
     newDigits[index] = char;
-    setDigits(newDigits);
     onChange(newDigits.join(''));
 
     if (char && index < length - 1) {
@@ -63,13 +46,12 @@ export function OtpInput({
     }
   };
 
-  const handleKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData>, index: number) => {
+  const handleKeyPress = (e: TextInputKeyPressEvent, index: number) => {
     if (e.nativeEvent.key === 'Backspace') {
       if (!digits[index] && index > 0) {
         inputRefs.current[index - 1]?.focus();
         const newDigits = [...digits];
         newDigits[index - 1] = '';
-        setDigits(newDigits);
         onChange(newDigits.join(''));
       }
     }

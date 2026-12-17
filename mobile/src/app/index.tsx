@@ -10,7 +10,7 @@ export default function Index() {
   if (!isLoaded) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.primary }}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+        <StatusBar barStyle="light-content" />
         <Image
           source={require('../../assets/images/splash-icon.png')}
           style={{ width: 160, height: 160, marginBottom: 20 }}

@@ -19,17 +19,27 @@ export async function GET(
 
   const auth = await requireSessionUser();
   if (!auth.ok) return auth.response;
+  const user = auth.data;
 
   try {
     const [appointment] = await sql`
-      SELECT aid, mode, status, pid, did
-      FROM appointments
-      WHERE aid = ${aid}
+      SELECT
+        a.aid, a.mode, a.status,
+        p.uid as patient_uid,
+        d.uid as doctor_uid
+      FROM appointments a
+      JOIN patients p ON a.pid = p.pid
+      JOIN doctors d ON a.did = d.did
+      WHERE a.aid = ${aid}
       LIMIT 1
     `;
 
     if (!appointment) {
       return NextResponse.json({ success: false, error: 'Appointment not found' }, { status: 404 });
+    }
+
+    if (user.uid !== appointment.patient_uid && user.uid !== appointment.doctor_uid && user.role !== 'admin') {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 403 });
     }
 
     return NextResponse.json({

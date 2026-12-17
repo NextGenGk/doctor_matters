@@ -100,7 +100,8 @@ export async function GET(request: NextRequest) {
         // cross-region round trip on every appointment refresh.
         const [patients, unreadCounts] = await Promise.all([
             sql`
-                SELECT p.pid, p.uid, u.name, u.email, u.phone, u.profile_image_url
+                SELECT p.pid, p.uid, u.name, u.email, u.phone,
+                       CASE WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL ELSE u.profile_image_url END AS profile_image_url
                 FROM patients p JOIN users u ON p.uid = u.uid
                 WHERE p.pid = ANY(${patientIds}::uuid[])
             `,
@@ -115,16 +116,24 @@ export async function GET(request: NextRequest) {
             `,
         ]);
         const unreadMap = new Map((unreadCounts || []).map((r: any) => [r.aid, Number(r.count)]));
+        const patientMap = new Map((patients || []).map((p: any) => [p.pid, p]));
 
-        const enrichedAppointments = allAppointments.map((apt: any) => ({
-            ...apt, complaint_description: apt.chief_complaint, payment_status: apt.payment_status,
-            callAvailable: Boolean(apt.call_available), callOpensAt: apt.call_opens_at, serverTime: apt.server_time,
-            unread_messages_count: unreadMap.get(apt.aid) || 0, unreadMessagesCount: unreadMap.get(apt.aid) || 0,
-            patient: (() => {
-                const p = patients?.find(pat => pat.pid === apt.pid);
-                return p ? { pid: p.pid, uid: p.uid, user: { name: p.name, email: p.email, phone: p.phone, profile_image_url: p.profile_image_url } } : null;
-            })()
-        }));
+        const enrichedAppointments = allAppointments.map((apt: any) => {
+            const p = patientMap.get(apt.pid);
+            return {
+                ...apt,
+                complaint_description: apt.chief_complaint,
+                payment_status: apt.payment_status,
+                callAvailable: Boolean(apt.call_available),
+                callOpensAt: apt.call_opens_at,
+                serverTime: apt.server_time,
+                unread_messages_count: unreadMap.get(apt.aid) || 0,
+                unreadMessagesCount: unreadMap.get(apt.aid) || 0,
+                patient: p
+                    ? { pid: p.pid, uid: p.uid, user: { name: p.name, email: p.email, phone: p.phone, profile_image_url: p.profile_image_url } }
+                    : null,
+            };
+        });
 
         const now = new Date();
         const todayString = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;

@@ -4,7 +4,7 @@ import sql from '@/lib/db';
 import { requireDoctor, requireTreatsPatient } from '@/lib/authz';
 import { checkRateLimit } from '@/lib/rate-limit';
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
+// Lazy Gemini client factory avoids build-time initialization without secrets.
 
 // The medicine system is interpolated into the prompt, so it is whitelisted here
 // rather than trusted from the request body.
@@ -190,6 +190,9 @@ RULES: Use double quotes only. No trailing commas. Escape internal quotes with b
 
 async function generateWithGemini(prompt: string): Promise<string> {
     try {
+        const apiKey = process.env.GOOGLE_API_KEY?.trim();
+        if (!apiKey) throw new Error('GOOGLE_API_KEY is not configured');
+        const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
         const result = await model.generateContent(prompt);
         const text = result.response.text();

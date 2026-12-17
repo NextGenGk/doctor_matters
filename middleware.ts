@@ -23,7 +23,9 @@ export default clerkMiddleware(async (auth, req) => {
     }
   } catch (error) {
     console.error('Clerk middleware error:', error);
-    return NextResponse.next();
+    if (!isPublicRoute(req)) {
+      return NextResponse.redirect(new URL('/sign-in', req.url));
+    }
   }
 });
 

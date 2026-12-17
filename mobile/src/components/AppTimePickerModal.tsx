@@ -27,18 +27,18 @@ export function AppTimePickerModal({
   const [selectedPeriod, setSelectedPeriod] = useState<'AM' | 'PM'>('AM');
 
   React.useEffect(() => {
-    if (visible && value) {
-      const match = String(value).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-      if (match) {
-        let h = parseInt(match[1], 10);
-        const m = match[2];
-        const p = match[3] ? match[3].toUpperCase() : h >= 12 ? 'PM' : 'AM';
-        h = h % 12 || 12;
-        setSelectedHour(h);
-        setSelectedMinute(MINUTES.includes(m) ? m : '00');
-        setSelectedPeriod(p as 'AM' | 'PM');
-      }
-    }
+    if (!visible || !value) return;
+    const match = String(value).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+    if (!match) return;
+    let h = parseInt(match[1], 10);
+    const m = match[2];
+    const p = match[3] ? match[3].toUpperCase() : h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    queueMicrotask(() => {
+      setSelectedHour(h);
+      setSelectedMinute(MINUTES.includes(m) ? m : '00');
+      setSelectedPeriod(p as 'AM' | 'PM');
+    });
   }, [visible, value]);
 
   const handleConfirm = () => {

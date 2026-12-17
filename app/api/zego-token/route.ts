@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { requireDoctor } from '@/lib/authz';
 
 // Server-side ZegoCloud token generation
 // Based on: https://www.zegocloud.com/docs/uikit/callkit-react/quick-start-(with-call-invitation)
 
 export async function POST(request: NextRequest) {
-    try {
-        const { roomID, userID, userName } = await request.json();
+    const auth = await requireDoctor();
+    if (!auth.ok) return auth.response;
 
-        if (!roomID || !userID || !userName) {
+    try {
+        const { roomID, userName } = await request.json();
+
+        if (!roomID) {
             return NextResponse.json(
                 { success: false, error: 'Missing required parameters' },
                 { status: 400 }
@@ -16,7 +20,7 @@ export async function POST(request: NextRequest) {
         }
 
         const appID = parseInt(process.env.ZEGO_APP_ID || process.env.NEXT_PUBLIC_ZEGO_APP_ID || '', 10);
-        const serverSecret = (process.env.ZEGO_SERVER_SECRET || process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET)!;
+        const serverSecret = process.env.ZEGO_SERVER_SECRET;
 
         if (!appID || !serverSecret) {
             console.error('[ZEGO TOKEN] Missing credentials');
@@ -26,17 +30,18 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Generate token using ZegoCloud algorithm
-        const token = generateToken04(appID, userID, serverSecret, 3600, '');
+        const authenticatedUserID = auth.data.clerkId;
+        const resolvedName = String(userName || auth.data.name || 'Doctor');
 
-        console.log('[ZEGO TOKEN] Generated token for:', { roomID, userID, userName });
+        // Generate token using ZegoCloud algorithm
+        const token = generateToken04(appID, authenticatedUserID, serverSecret, 3600, '');
 
         return NextResponse.json({
             success: true,
             token,
             appID,
-            userID,
-            userName,
+            userID: authenticatedUserID,
+            userName: resolvedName,
             roomID,
         });
     } catch (error: any) {

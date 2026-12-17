@@ -12,7 +12,7 @@ export default function ErrorPage() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.content}>
         <View style={styles.iconCircle}>

@@ -127,7 +127,7 @@ export default function NewPrescriptionScreen() {
     if (!selectedPatientId) return;
     if (diagnosis.trim() || symptoms.trim() || medicines.some(m => m.name)) return;
     autoTriggeredRef.current = true;
-    runGenerate();
+    queueMicrotask(() => { void runGenerate(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai, selectedPatientId]);
 
@@ -194,7 +194,7 @@ export default function NewPrescriptionScreen() {
   };
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       <Stack.Screen options={{ 
         headerTitle: () => <HeaderTitle title="New Prescription" subtitle="Create Rx & Treatment Plan" />,
         headerStyle: { backgroundColor: COLORS.primary },

@@ -71,12 +71,25 @@ export const NOTIFICATION_URLS = {
 const PUSH_DISPATCHED_AT_KEY = 'push_dispatched_at';
 const PUSH_CLAIM_TOKEN_KEY = 'push_claim_token';
 
+function sanitizeMetadataUrl(val: unknown): string | null | undefined {
+    if (val === undefined) return undefined;
+    if (val === null) return null;
+    if (typeof val !== 'string') return null;
+    const trimmed = val.trim();
+    if (!trimmed || trimmed.startsWith('data:')) return null;
+    return trimmed;
+}
+
 export async function createNotificationOnce(
     db: any,
     input: CreateNotificationInput,
 ): Promise<{ notification: NotificationRow | null; created: boolean }> {
+    const rawMeta = input.metadata || {};
     const metadata: NotificationMetadata = {
-        ...(input.metadata || {}),
+        ...rawMeta,
+        ...(rawMeta.image_url !== undefined ? { image_url: sanitizeMetadataUrl(rawMeta.image_url) } : {}),
+        ...(rawMeta.avatar_url !== undefined ? { avatar_url: sanitizeMetadataUrl(rawMeta.avatar_url) } : {}),
+        ...(rawMeta.media_url !== undefined ? { media_url: sanitizeMetadataUrl(rawMeta.media_url) } : {}),
         event_key: input.eventKey,
     };
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import sql from '@/lib/db';
+import sql, { refreshAdherenceSummaryIfDirty } from '@/lib/db';
 import { requireDoctor, requireOwnPrescription } from '@/lib/authz';
 
 function normalizeSymptoms(symptoms: any): string[] {
@@ -179,6 +179,8 @@ export async function DELETE(request: NextRequest, { params }: { params: { presc
         if (!data) {
             return NextResponse.json({ success: false, error: 'Prescription not found' }, { status: 404 });
         }
+
+        await refreshAdherenceSummaryIfDirty('doctor:prescriptions:delete');
 
         return NextResponse.json({ success: true, message: 'Prescription deleted successfully' });
     } catch (error: any) {

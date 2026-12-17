@@ -257,6 +257,7 @@ export default function DoctorProfileScreen() {
 
   useEffect(() => {
     if (profile) {
+      queueMicrotask(() => {
       setIsVerified(profile.doctor.is_verified);
       if (profile.doctor.verification_requested) setVerificationRequested(true);
       let dbName = profile.user.name;
@@ -289,11 +290,14 @@ export default function DoctorProfileScreen() {
       setClinicLocation(location);
       setManualLat(location ? String(location.latitude) : '');
       setManualLng(location ? String(location.longitude) : '');
+      });
     }
 
     if (finance) {
-      if (finance.bankForm) setBankForm(prev => ({ ...prev, ...finance.bankForm }));
-      if (finance.payoutMethod) setPayoutMethod(finance.payoutMethod as any);
+      queueMicrotask(() => {
+        if (finance.bankForm) setBankForm(prev => ({ ...prev, ...finance.bankForm }));
+        if (finance.payoutMethod) setPayoutMethod(finance.payoutMethod as any);
+      });
     }
   }, [profile, finance]);
 

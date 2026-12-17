@@ -124,8 +124,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const isSignedInRef = useRef(isSignedIn);
   const failureCountRef = useRef(0);
   const nextAttemptRef = useRef(0);
-  getTokenRef.current = getToken;
-  isSignedInRef.current = isSignedIn;
+  useEffect(() => {
+    getTokenRef.current = getToken;
+    isSignedInRef.current = isSignedIn;
+  }, [getToken, isSignedIn]);
 
   const onCallPage = Boolean(pathname?.includes('/video-call'));
   const displaySession = isSignedIn ? session : null;
@@ -239,10 +241,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
     };
   }, [isSignedIn, refresh]);
 
+  const isRinging = displaySession?.status === 'ringing';
   useEffect(() => {
+    if (!isRinging) return;
+    const initialTick = setTimeout(() => setNow(Date.now()), 0);
     const interval = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      clearTimeout(initialTick);
+      clearInterval(interval);
+    };
+  }, [isRinging]);
 
   const countdown = displaySession?.ringExpiresAt && displaySession.status === 'ringing'
     ? Math.max(0, Math.ceil((new Date(displaySession.ringExpiresAt).getTime() - (now + serverOffset)) / 1000))

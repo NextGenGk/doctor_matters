@@ -44,6 +44,13 @@ next-env.d.ts
 
 # local migration copy
 neon_migration.sql
+backups/
+*.dump
+*.sql.bak
+*.bak
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
 
 # PWA generated files
 /public/sw.js
