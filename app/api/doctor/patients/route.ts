@@ -12,16 +12,20 @@ export async function GET(request: Request) {
     try {
         const doctor = { did: auth.data.did };
 
-        // Query appointments for this doctor to identify patients who have booked appointments
+        // Build the directory from booked appointments, one row per person
+        // (patients.uid). Grouping by uid instead of pid keeps a patient from
+        // appearing multiple times even if their record has more than one pid.
         const appointmentRows = await sql`
             SELECT 
-                pid, 
+                p.uid,
+                (array_agg(a.pid ORDER BY a.scheduled_date DESC NULLS LAST, a.created_at DESC NULLS LAST))[1] AS pid,
                 COUNT(*)::int AS total_appointments,
-                MAX(scheduled_date) AS last_appointment_date,
-                MIN(scheduled_date) AS first_appointment_date
-            FROM appointments
-            WHERE did = ${doctor.did}
-            GROUP BY pid
+                MAX(a.scheduled_date) AS last_appointment_date,
+                MIN(a.scheduled_date) AS first_appointment_date
+            FROM appointments a
+            JOIN patients p ON p.pid = a.pid
+            WHERE a.did = ${doctor.did}
+            GROUP BY p.uid
         `;
 
         if (!appointmentRows || appointmentRows.length === 0) {
@@ -29,39 +33,48 @@ export async function GET(request: Request) {
         }
 
         const patientIds = appointmentRows.map(r => r.pid);
+        const patientUids = appointmentRows.map(r => r.uid);
 
-        // Get patient details with user info
-        const patients = await sql`
-            SELECT p.pid, p.uid, p.date_of_birth, p.gender, p.blood_group, p.allergies, p.chronic_conditions,
-                   u.name, u.email, u.phone, u.profile_image_url
-            FROM patients p
-            JOIN users u ON p.uid = u.uid
-            WHERE p.pid = ANY(${patientIds}::uuid[])
-        `;
+        const [patients, prescriptionCounts, adherenceRecords] = await Promise.all([
+            sql`
+                SELECT p.pid, p.uid, p.date_of_birth, p.gender, p.blood_group, p.allergies, p.chronic_conditions,
+                       u.name, u.email, u.phone, u.profile_image_url
+                FROM patients p
+                JOIN users u ON p.uid = u.uid
+                WHERE p.pid = ANY(${patientIds}::uuid[])
+            `,
+            sql`
+                SELECT p.uid, COUNT(*)::int AS count
+                FROM prescriptions pr
+                JOIN patients p ON p.pid = pr.pid
+                WHERE pr.did = ${doctor.did} AND p.uid = ANY(${patientUids}::uuid[])
+                GROUP BY p.uid
+            `,
+            sql`
+                SELECT p.uid, ma.is_taken, ma.is_skipped, ma.scheduled_date, ma.scheduled_time
+                FROM medication_adherence ma
+                JOIN patients p ON p.pid = ma.pid
+                WHERE p.uid = ANY(${patientUids}::uuid[])
+            `,
+        ]);
 
-        // Enrich with adherence and prescription data
-        const enrichedPatients = await Promise.all(patients.map(async (patient) => {
-            const aptSummary = appointmentRows.find(r => r.pid === patient.pid);
+        const prescriptionByUid = new Map<string, number>(
+            prescriptionCounts.map((r: any): [string, number] => [r.uid, Number(r.count) || 0])
+        );
+        const adherenceByUid = new Map<string, any[]>();
+        for (const row of adherenceRecords as any[]) {
+            const list = adherenceByUid.get(row.uid) || [];
+            list.push(row);
+            adherenceByUid.set(row.uid, list);
+        }
 
-            const [prescriptionCount] = await sql`
-                SELECT count(*)::int as count FROM prescriptions
-                WHERE pid = ${patient.pid} AND did = ${doctor.did}
-            `;
-
-            const adherenceRecords = await sql`
-                SELECT is_taken, is_skipped, scheduled_date, scheduled_time FROM medication_adherence
-                WHERE pid = ${patient.pid}
-            `;
-
-            let adherenceRate = 0;
-            if (adherenceRecords && adherenceRecords.length > 0) {
-                const now = new Date();
-                const todayStr = now.toISOString().split('T')[0];
-                const timeStr = now.toTimeString().split(' ')[0];
-
-                const takenCount = adherenceRecords.filter(r => r.is_taken).length;
-                adherenceRate = adherenceRecords.length > 0 ? Math.round((takenCount / adherenceRecords.length) * 100) : 0;
-            }
+        const enrichedPatients = patients.map((patient: any) => {
+            const aptSummary = appointmentRows.find((r: any) => r.uid === patient.uid);
+            const records = adherenceByUid.get(patient.uid) || [];
+            const takenCount = records.filter(r => r.is_taken).length;
+            const adherenceRate = records.length > 0
+                ? Math.round((takenCount / records.length) * 100)
+                : 0;
 
             return {
                 ...patient,
@@ -70,10 +83,10 @@ export async function GET(request: Request) {
                 last_appointment_date: aptSummary?.last_appointment_date,
                 first_appointment_date: aptSummary?.first_appointment_date,
                 adherenceRate,
-                prescriptionCount: prescriptionCount?.count || 0,
-                recentAdherence: adherenceRecords?.slice(-7) || [],
+                prescriptionCount: prescriptionByUid.get(patient.uid) || 0,
+                recentAdherence: records.slice(-7),
             };
-        }));
+        });
 
         return NextResponse.json({ success: true, patients: enrichedPatients });
     } catch (error: any) {

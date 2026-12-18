@@ -122,7 +122,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
 
     const medicinesRows = medicines.length > 0 ? medicines.map((m: any, index: number) => `
       <tr style="border-bottom: 1px solid #e5e7eb;">
-        <td style="padding: 12px 10px; font-weight: 600; color: #111827;">${index + 1}. ${m.name || 'Medicine'}</td>
+        <td style="padding: 12px 10px; font-weight: 600; color: #030315;">${index + 1}. ${m.name || 'Medicine'}</td>
         <td style="padding: 12px 10px; color: #374151;">${m.dosage || '-'}</td>
         <td style="padding: 12px 10px; color: #374151;">${m.frequency || '-'}</td>
         <td style="padding: 12px 10px; color: #374151;">${m.duration || '-'}</td>
@@ -144,7 +144,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
           body { 
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
             padding: 36px 40px; 
-            color: #111827; 
+            color: #030315; 
             background-color: #ffffff;
             margin: 0;
           }
@@ -152,7 +152,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
             display: flex; 
             justify-content: space-between; 
             align-items: center; 
-            border-bottom: 2px solid #048256; 
+            border-bottom: 2px solid #5C85D9; 
             padding-bottom: 18px; 
             margin-bottom: 24px; 
           }
@@ -169,7 +169,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
           .logo-title { 
             font-size: 26px; 
             font-weight: 800; 
-            color: #15803d; 
+            color: #3B66C4; 
             letter-spacing: -0.5px;
             line-height: 1.1;
           }
@@ -186,8 +186,8 @@ export async function downloadPrescriptionPdf(prescription: any) {
           }
           .meta-pill {
             display: inline-block;
-            background: #ecfdf5;
-            color: #047857;
+            background: #EEF3FB;
+            color: #3B66C4;
             font-size: 11px;
             font-weight: 700;
             padding: 3px 8px;
@@ -198,9 +198,9 @@ export async function downloadPrescriptionPdf(prescription: any) {
           
           /* Doctor Header Banner */
           .doctor-banner {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-left: 5px solid #059669;
+            background: #F3F4F6;
+            border: 1px solid #E5E7EB;
+            border-left: 5px solid #3B66C4;
             padding: 16px 20px;
             border-radius: 8px;
             margin-bottom: 24px;
@@ -208,18 +208,18 @@ export async function downloadPrescriptionPdf(prescription: any) {
           .doctor-name-title {
             font-size: 18px;
             font-weight: 700;
-            color: #0f172a;
+            color: #030315;
             margin-bottom: 4px;
           }
           .doctor-specs {
             font-size: 13px;
             font-weight: 600;
-            color: #059669;
+            color: #3B66C4;
             margin-bottom: 8px;
           }
           .doctor-about {
             font-size: 13px;
-            color: #475569;
+            color: #6B7280;
             line-height: 1.5;
           }
 
@@ -227,30 +227,30 @@ export async function downloadPrescriptionPdf(prescription: any) {
           .section-title { 
             font-size: 15px; 
             font-weight: 700; 
-            color: #1e293b; 
-            border-bottom: 1px solid #e2e8f0; 
+            color: #030315; 
+            border-bottom: 1px solid #E5E7EB; 
             padding-bottom: 6px; 
             margin-bottom: 12px; 
             text-transform: uppercase;
             letter-spacing: 0.5px;
           }
           .diagnosis-box { 
-            background: #f0fdf4; 
-            border: 1px solid #bbf7d0; 
+            background: #EEF3FB; 
+            border: 1px solid #DBEAFE; 
             padding: 14px 18px; 
             border-radius: 8px; 
             font-size: 14px; 
-            color: #166534; 
+            color: #3B66C4; 
             line-height: 1.5;
           }
           
           table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
-          th { background: #f1f5f9; padding: 10px 10px; font-weight: 600; color: #334155; }
+          th { background: #F3F4F6; padding: 10px 10px; font-weight: 600; color: #6B7280; }
           
           /* Footer */
           .footer-container { 
             margin-top: 50px; 
-            border-top: 2px solid #e2e8f0; 
+            border-top: 2px solid #E5E7EB; 
             padding-top: 18px; 
             display: flex;
             justify-content: space-between;
@@ -268,11 +268,11 @@ export async function downloadPrescriptionPdf(prescription: any) {
           }
           .footer-text {
             font-size: 12.5px;
-            color: #475569;
+            color: #6B7280;
             line-height: 1.4;
           }
           .footer-link {
-            color: #059669;
+            color: #3B66C4;
             font-weight: 700;
             text-decoration: none;
             font-size: 13px;
@@ -291,8 +291,8 @@ export async function downloadPrescriptionPdf(prescription: any) {
           </div>
           <div class="meta-right">
             <div><span class="meta-pill">Verified Rx</span></div>
-            <div style="font-size: 14px; font-weight: 600; color: #111827;">${dateStr}</div>
-            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Ref: #${String(prescription.prescription_id || '').slice(0, 8).toUpperCase()}</div>
+            <div style="font-size: 14px; font-weight: 600; color: #030315;">${dateStr}</div>
+            <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">Ref: #${String(prescription.prescription_id || '').slice(0, 8).toUpperCase()}</div>
           </div>
         </div>
 
@@ -378,7 +378,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
       const isTaken = item.is_taken || item.status === 'taken';
       const isSkipped = item.is_skipped || item.status === 'skipped';
       const statusText = isTaken ? 'Taken' : isSkipped ? 'Skipped' : 'Pending';
-      const statusColor = isTaken ? '#16a34a' : isSkipped ? '#dc2626' : '#d97706';
+      const statusColor = isTaken ? '#5C85D9' : isSkipped ? '#dc2626' : '#d97706';
 
       return `
         <tr style="border-bottom: 1px solid #e5e7eb;">
@@ -411,7 +411,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
           body { 
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
             padding: 36px 40px; 
-            color: #111827; 
+            color: #030315; 
             background-color: #ffffff;
             margin: 0;
           }
@@ -419,7 +419,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
             display: flex; 
             justify-content: space-between; 
             align-items: center; 
-            border-bottom: 2px solid #048256; 
+            border-bottom: 2px solid #5C85D9; 
             padding-bottom: 18px; 
             margin-bottom: 24px; 
           }
@@ -436,7 +436,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
           .logo-title { 
             font-size: 26px; 
             font-weight: 800; 
-            color: #15803d; 
+            color: #3B66C4; 
             letter-spacing: -0.5px;
             line-height: 1.1;
           }
@@ -447,15 +447,15 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
             font-weight: 500;
           }
           .stats-grid { display: flex; gap: 16px; margin-bottom: 24px; }
-          .stat-card { flex: 1; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 14px; border-radius: 8px; text-align: center; }
-          .stat-val { font-size: 24px; font-weight: 700; color: #166534; }
+          .stat-card { flex: 1; background: #EEF3FB; border: 1px solid #DBEAFE; padding: 14px; border-radius: 8px; text-align: center; }
+          .stat-val { font-size: 24px; font-weight: 700; color: #3B66C4; }
           .stat-label { font-size: 12px; color: #4b5563; margin-top: 4px; }
-          .section-title { font-size: 15px; font-weight: 700; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+          .section-title { font-size: 15px; font-weight: 700; color: #030315; border-bottom: 1px solid #E5E7EB; padding-bottom: 6px; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
           table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
-          th { background: #f1f5f9; padding: 10px 8px; font-weight: 600; color: #334155; }
+          th { background: #F3F4F6; padding: 10px 8px; font-weight: 600; color: #6B7280; }
           .footer-container { 
             margin-top: 45px; 
-            border-top: 2px solid #e2e8f0; 
+            border-top: 2px solid #E5E7EB; 
             padding-top: 18px; 
             display: flex;
             justify-content: space-between;
@@ -473,11 +473,11 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
           }
           .footer-text {
             font-size: 12.5px;
-            color: #475569;
+            color: #6B7280;
             line-height: 1.4;
           }
           .footer-link {
-            color: #059669;
+            color: #3B66C4;
             font-weight: 700;
             text-decoration: none;
             font-size: 13px;

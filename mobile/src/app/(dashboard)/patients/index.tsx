@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Image , RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Plus, FileText, Search, User, Users, ChevronRight, ChevronLeft } from 'lucide-react-native';
+import { Search, User, Users, ChevronRight, ChevronLeft, X } from 'lucide-react-native';
 import { TranslatedText } from '@/components/TranslatedText';
 import { NameText } from '@/components/NameText';
 import { useDoctorIdentity, useDoctorPatients } from '@/hooks/queries/doctorQueries';
@@ -20,7 +20,19 @@ export default function PatientsScreen() {
   const { data: patients = [], isLoading, refetch: refetchPatients } = useDoctorPatients(uid, getToken);
   const [refreshing, setRefreshing] = useState(false);
 
-  const filteredPatients = patients.filter((p: any) =>
+  // Defensive: never render the same person twice, even if the backend sends
+  // duplicate patient rows for one account.
+  const uniquePatients = React.useMemo(() => {
+    const seen = new Set<string>();
+    return (patients as any[]).filter((p: any) => {
+      const key = String(p?.uid || p?.pid || '');
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [patients]);
+
+  const filteredPatients = uniquePatients.filter((p: any) =>
     p.user?.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -30,6 +42,7 @@ export default function PatientsScreen() {
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <ScrollView 
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl 
             refreshing={refreshing} 
@@ -41,13 +54,14 @@ export default function PatientsScreen() {
                 setRefreshing(false);
               }
             }} 
-            colors={['#048256']} 
-            tintColor={'#048256'} 
+            colors={[COLORS.primary]} 
+            tintColor={COLORS.primary} 
           />
         }>
-        <Stack.Screen options={{ 
+        <Stack.Screen options={{
           headerTitle: () => <HeaderTitle title="All Patients" subtitle="View and manage patient records" />,
-          headerStyle: { backgroundColor: '#FFFFFF' },
+          headerStyle: { backgroundColor: COLORS.primary },
+          headerTintColor: COLORS.white,
           headerShadowVisible: false,
           headerLeft: () => (
             <TouchableOpacity
@@ -60,14 +74,14 @@ export default function PatientsScreen() {
                 height: 36,
                 borderRadius: 18,
                 borderWidth: 1,
-                borderColor: '#e5e7eb',
-                backgroundColor: '#FFFFFF',
+                borderColor: 'rgba(255,255,255,0.35)',
+                backgroundColor: 'rgba(255,255,255,0.15)',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginVertical: 6,
               }}
             >
-              <ChevronLeft size={20} color="#374151" />
+              <ChevronLeft size={20} color={COLORS.white} />
             </TouchableOpacity>
           ),
           headerRight: () => <View style={{ width: 36, height: 36 }} />,
@@ -80,7 +94,15 @@ export default function PatientsScreen() {
             value={searchTerm} 
             onChangeText={setSearchTerm} 
             placeholderTextColor={COLORS.gray}
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
+          {searchTerm.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchTerm('')} style={{ padding: 4 }} accessibilityLabel="Clear search">
+              <X size={16} color={COLORS.gray} />
+            </TouchableOpacity>
+          )}
         </View>
 
         {filteredPatients.length === 0 ? (
@@ -136,7 +158,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   content: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 140,
   },
@@ -160,7 +182,7 @@ const styles = StyleSheet.create({
     color: COLORS.gray,
     marginTop: 4,
   },
-  searchCard: { backgroundColor: COLORS.white, borderRadius: 14, paddingHorizontal: 16, height: 52, flexDirection: 'row', alignItems: 'center', marginBottom: 16, shadowColor: COLORS.black, borderWidth: 1, borderColor: '#e2e8f0' },
+  searchCard: { backgroundColor: COLORS.white, borderRadius: 14, paddingHorizontal: 16, height: 52, flexDirection: 'row', alignItems: 'center', marginBottom: 12, borderWidth: 1, borderColor: '#E5E7EB', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
   searchIcon: { marginRight: 12 },
   searchInput: { flex: 1, height: '100%', color: COLORS.text, fontSize: 14.5, fontFamily: FONTS.regular, fontWeight: '400', paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: 'center' },
   emptyState: {
@@ -175,28 +197,33 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.medium, fontWeight: '500',
   },
   list: {
-    gap: 16,
+    gap: 10,
   },
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 18,
+    padding: 16,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.lightGray,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.secondary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
+    marginRight: 14,
   },
   cardInfo: {
     flex: 1,

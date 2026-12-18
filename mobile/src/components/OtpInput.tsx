@@ -13,11 +13,10 @@ export function OtpInput({
   length = 6,
   value,
   onChange,
-  theme = 'doctor',
   autoFocus = true,
 }: OtpInputProps) {
-  const activeBorderColor = theme === 'patient' ? '#048256' : '#5C85D9';
-  const activeBgColor = theme === 'patient' ? '#F0FDF4' : '#EFF6FF';
+  const activeBorderColor = '#5C85D9';
+  const activeBgColor = '#EFF6FF';
 
   const [digits, setDigits] = useState<string[]>(() => {
     const arr = Array(length).fill('');
@@ -92,7 +91,7 @@ export function OtpInput({
             ]}
           >
             <TextInput
-              ref={(ref) => (inputRefs.current[index] = ref)}
+              ref={(ref) => { inputRefs.current[index] = ref; }}
               style={styles.input}
               value={digits[index]}
               onChangeText={(text) => handleChangeText(text, index)}
@@ -140,7 +139,7 @@ const styles = StyleSheet.create({
     height: '100%',
     fontSize: 22,
     fontWeight: '700',
-    color: '#111827',
+    color: '#030315',
     padding: 0,
   },
 });

@@ -1,30 +1,52 @@
 import React from 'react';
-import { TouchableOpacity } from 'react-native';
+import { TouchableOpacity, View, Text } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
-
-import { View, Text } from 'react-native';
 import { COLORS, FONTS } from '@/constants/theme';
 
-export const HeaderTitle = ({ title, subtitle }: { title: string, subtitle?: string }) => (
-  <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontSize: 18, fontFamily: FONTS.bold, color: '#111827' }}>{title}</Text>
-    {subtitle ? (
-      <Text style={{ fontSize: 13, fontFamily: FONTS.medium, color: '#6B7280', marginTop: 2 }}>{subtitle}</Text>
-    ) : null}
-  </View>
-);
+type HeaderTone = 'light' | 'dark';
+
+export const HeaderTitle = ({
+  title,
+  subtitle,
+  tone = 'light',
+}: {
+  title: string;
+  subtitle?: string;
+  tone?: HeaderTone;
+}) => {
+  const light = tone === 'light';
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 18, fontFamily: FONTS.bold, color: light ? COLORS.white : COLORS.text }}>
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text
+          style={{
+            fontSize: 12,
+            fontFamily: FONTS.medium,
+            color: light ? 'rgba(255,255,255,0.82)' : COLORS.gray,
+            marginTop: 2,
+          }}
+        >
+          {subtitle}
+        </Text>
+      ) : null}
+    </View>
+  );
+};
 
 export const getHeaderOptions = (router: any) => ({
   headerShadowVisible: false,
   headerTitleAlign: 'center' as const,
+  headerTintColor: COLORS.white,
   headerTitleStyle: {
     fontSize: 20,
-    fontFamily: 'DMSans_700Bold',
-    color: '#111827',
+    fontFamily: FONTS.bold,
+    color: COLORS.white,
   },
   headerStyle: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.primary,
   },
   headerLeft: (props: any) => (
     <TouchableOpacity
@@ -40,14 +62,14 @@ export const getHeaderOptions = (router: any) => ({
         height: 38,
         borderRadius: 19,
         borderWidth: 1,
-        borderColor: '#e5e7eb',
-        backgroundColor: '#FFFFFF',
+        borderColor: 'rgba(255,255,255,0.35)',
+        backgroundColor: 'rgba(255,255,255,0.15)',
         alignItems: 'center',
         justifyContent: 'center',
         marginLeft: 14,
       }}
     >
-      <ChevronLeft size={20} color="#374151" />
+      <ChevronLeft size={20} color={COLORS.white} />
     </TouchableOpacity>
   ),
 });

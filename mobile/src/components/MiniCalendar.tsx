@@ -43,6 +43,11 @@ export function MiniCalendar({ appointments }: { appointments: any[] }) {
       if (!dateStr || !dateStr.includes('-')) return;
 
       const [y, m, d] = dateStr.split('-').map(Number);
+      if (!y || !m || !d) return;
+      const aptDay = new Date(y, m - 1, d);
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      if (aptDay < todayStart) return;
+
       // Note: JavaScript month is 0-indexed (m - 1)
       if (y === year && m - 1 === month && d >= 1 && d <= daysInMonth) {
         daysSet.add(d);
@@ -99,7 +104,7 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: COLORS.white,
     borderRadius: 24,
-    padding: 12,
+    padding: 18,
   },
   header: {
     flexDirection: 'row',
@@ -152,14 +157,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   innerCell: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
   },
   todayCell: {
     backgroundColor: COLORS.primary,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   dayText: {
     fontSize: 13,

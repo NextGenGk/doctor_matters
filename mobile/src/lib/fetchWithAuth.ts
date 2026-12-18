@@ -6,6 +6,28 @@ import Constants from 'expo-constants';
 // Update this constant whenever the production domain changes.
 const PRODUCTION_API_URL = 'https://doctor.aurasutra.org';
 
+function getDevServerHost(): string | null {
+  if (!__DEV__ || Platform.OS === 'web') return null;
+  const hostUri =
+    Constants.expoConfig?.hostUri ??
+    (Constants as any).expoGoConfig?.debuggerHost ??
+    (Constants as any).manifest2?.extra?.expoGo?.debuggerHost;
+  const devHost = typeof hostUri === 'string' ? hostUri.split(':')[0] : '';
+  return devHost || null;
+}
+
+function resolveDevBackendUrl(): string | null {
+  const devHost = getDevServerHost();
+  if (!devHost) return null;
+  const configured = process.env.EXPO_PUBLIC_API_URL;
+  const normalized = configured ? configured.replace(/\/$/, '') : '';
+  // Preserve explicit port when it's a local/dev URL; default to backend :3001.
+  if (normalized && !normalized.startsWith('https://') && !normalized.includes('aurasutra.org')) {
+    return normalized.replace(/^(https?:\/\/)[^/:]+/, `$1${devHost}`);
+  }
+  return `http://${devHost}:3001`;
+}
+
 // This machine's LAN address changes with every network it joins (Wi-Fi,
 // hotspot, Ethernet, ...), so a hardcoded host in .env goes stale the moment the
 // phone switches networks and every request then times out. In development we
@@ -17,30 +39,20 @@ function resolveApiBaseUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL;
   const normalized = configured ? configured.replace(/\/$/, '') : '';
 
-  // If a public domain, tunnel, or remote backend is explicitly configured
-  // (e.g. doctor.aurasutra.org), preserve it directly.
-  if (normalized && (
+  const isRemote = !!normalized && (
     normalized.startsWith('https://') ||
     normalized.includes('aurasutra.org') ||
     normalized.includes('trycloudflare.com') ||
     normalized.includes('vercel.app')
-  )) {
-    return normalized;
-  }
+  );
+
+  // Non-dev builds, web, or an explicit remote/public URL: use it verbatim
+  // (matches patient app behavior).
+  if (isRemote) return normalized;
 
   if (__DEV__ && Platform.OS !== 'web') {
-    const hostUri =
-      Constants.expoConfig?.hostUri ??
-      (Constants as any).expoGoConfig?.debuggerHost ??
-      (Constants as any).manifest2?.extra?.expoGo?.debuggerHost;
-    const devHost = typeof hostUri === 'string' ? hostUri.split(':')[0] : '';
-    if (devHost) {
-      // Keep the scheme + port from EXPO_PUBLIC_API_URL, swap in the reachable
-      // dev-server host (e.g. 192.168.137.1). Avoids the stale-IP trap.
-      return normalized
-        ? normalized.replace(/^(https?:\/\/)[^/:]+/, `$1${devHost}`)
-        : `http://${devHost}:3001`;
-    }
+    const devUrl = resolveDevBackendUrl();
+    if (devUrl) return devUrl;
   }
 
   if (normalized) return normalized;
@@ -69,10 +81,23 @@ export const API_BASE_URL = resolveApiBaseUrl();
  * backend's own database timeouts can exceed this on a cold pool, so the client
  * needs its own ceiling.
  */
-const DEFAULT_TIMEOUT_MS = 20000;
+const DEFAULT_TIMEOUT_MS = __DEV__ ? 60000 : 45000;
+
+export class RequestTimeoutError extends Error {
+  readonly endpoint: string;
+  readonly timeoutMs: number;
+
+  constructor(endpoint: string, timeoutMs: number) {
+    super(`Request timed out after ${timeoutMs}ms: ${endpoint}`);
+    this.name = 'RequestTimeoutError';
+    this.endpoint = endpoint;
+    this.timeoutMs = timeoutMs;
+  }
+}
 
 export interface FetchWithAuthOptions extends RequestInit {
   timeoutMs?: number;
+  logTimeout?: boolean;
 }
 
 export async function fetchWithAuth(
@@ -99,24 +124,40 @@ export async function fetchWithAuth(
   let token: string | null = null;
   try {
     token = typeof tokenFnOrString === 'function' ? await tokenFnOrString() : tokenFnOrString;
+    if (!token && typeof tokenFnOrString === 'function') {
+      const deadline = Date.now() + 3000;
+      while (!token && Date.now() < deadline) {
+        await new Promise(r => setTimeout(r, 300));
+        token = await tokenFnOrString();
+      }
+    }
   } catch (tErr) {
     console.warn(`[fetchWithAuth] Failed to resolve token for ${endpoint}:`, tErr);
   }
+  if (!token) {
+    console.warn(`[fetchWithAuth] No token available for ${endpoint} – request will be unauthenticated`);
+  }
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   };
 
-  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal: callerSignal, ...rest } = options;
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, logTimeout = true, signal: callerSignal, ...rest } = options;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
+  const onCallerAbort = () => controller.abort();
   if (callerSignal) {
     if (callerSignal.aborted) controller.abort();
-    else callerSignal.addEventListener('abort', () => controller.abort());
+    else callerSignal.addEventListener('abort', onCallerAbort);
   }
 
   try {
@@ -127,18 +168,19 @@ export async function fetchWithAuth(
     });
     return response;
   } catch (error) {
-    if (controller.signal.aborted) {
-      const timedOut = new Error(
+    if (timedOut) {
+      const timedOutErr = new Error(
         `Request timed out after ${timeoutMs}ms: ${url}. ` +
-        `The backend at ${API_BASE_URL || '(same origin)'} is not responding — it may be down or unreachable from this device.`
+        `The backend at ${baseUrl || '(same origin)'} is not responding — it may be down or unreachable from this device.`
       );
-      timedOut.name = 'TimeoutError';
-      console.error(`[fetchWithAuth] ${timedOut.message}`);
-      throw timedOut;
+      timedOutErr.name = 'TimeoutError';
+      if (logTimeout) console.error(`[fetchWithAuth] ${timedOutErr.message}`);
+      throw timedOutErr;
     }
     console.error(`Error fetching ${url}:`, error);
     throw error;
   } finally {
     clearTimeout(timer);
+    if (callerSignal) callerSignal.removeEventListener('abort', onCallerAbort);
   }
 }

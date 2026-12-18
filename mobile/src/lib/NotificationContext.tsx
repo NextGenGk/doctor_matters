@@ -4,8 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CheckCircle2, AlertTriangle, XCircle, Info, X } from 'lucide-react-native';
 
 const COLORS = {
-  primary: '#048256',
-  primaryLight: '#EDF7E3',
+  primary: '#5C85D9',
+  primaryLight: '#EEF3FB',
   text: '#030315',
   background: '#F2F1F0',
   white: '#FFFFFF',

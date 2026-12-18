@@ -9,9 +9,9 @@ import { useUpdatePrescription } from '@/hooks/mutations/doctorMutations';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useAuth } from '@clerk/expo';
 import { globalShowToast as showToast } from '@/lib/NotificationContext';
-const Toast = { show: (opts: any) => { showToast && showToast(opts.text1, opts.text2, opts.type || 'info'); } };
 import { COLORS, FONTS } from '@/constants/theme';
 import { HeaderTitle } from '@/components/HeaderOptions';
+const Toast = { show: (opts: any) => { showToast && showToast(opts.text1, opts.text2, opts.type || 'info'); } };
 
 const MEDICINE_SYSTEMS = [
   { key: 'homeopathy', label: 'Homeopathy' },
@@ -109,8 +109,9 @@ export default function EditPrescriptionScreen() {
       <Stack.Screen options={{ 
         headerTitle: () => <HeaderTitle title="Edit Prescription" subtitle="Update Medicines & Instructions" />,
         headerStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: COLORS.primary,
         },
+        headerTintColor: COLORS.white,
         headerShadowVisible: false,
         headerLeft: () => (
           <TouchableOpacity
@@ -123,14 +124,14 @@ export default function EditPrescriptionScreen() {
               height: 36,
               borderRadius: 18,
               borderWidth: 1,
-              borderColor: '#e5e7eb',
-              backgroundColor: '#FFFFFF',
+              borderColor: 'rgba(255,255,255,0.35)',
+              backgroundColor: 'rgba(255,255,255,0.15)',
               alignItems: 'center',
               justifyContent: 'center',
               marginVertical: 6,
             }}
           >
-            <ChevronLeft size={20} color="#374151" />
+            <ChevronLeft size={20} color={COLORS.white} />
           </TouchableOpacity>
         ),
         headerRight: () => <View style={{ width: 36, height: 36 }} />,
@@ -227,7 +228,7 @@ export default function EditPrescriptionScreen() {
             <View style={{ marginTop: 16 }}>
               {!isEditingInstructions && instructions ? (
                 <TouchableOpacity onPress={() => setIsEditingInstructions(true)} style={{ width: '100%', paddingVertical: 14, backgroundColor: COLORS.primary, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1', }}>
-                  <Text style={{ color: '#334155', fontSize: 15, fontWeight: '700' }}>Edit Instructions</Text>
+                  <Text style={{ color: '#6B7280', fontSize: 15, fontWeight: '700' }}>Edit Instructions</Text>
                 </TouchableOpacity>
               ) : isEditingInstructions || !instructions ? (
                 <TouchableOpacity onPress={() => setIsEditingInstructions(false)} style={{ width: '100%', paddingVertical: 14, backgroundColor: COLORS.secondary, borderRadius: 12, alignItems: 'center', shadowColor: COLORS.secondary, }}>
@@ -248,7 +249,7 @@ export default function EditPrescriptionScreen() {
             <View style={{ marginTop: 16 }}>
               {!isEditingDiet && dietAdvice ? (
                 <TouchableOpacity onPress={() => setIsEditingDiet(true)} style={{ width: '100%', paddingVertical: 14, backgroundColor: COLORS.primary, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1', }}>
-                  <Text style={{ color: '#334155', fontSize: 15, fontWeight: '700' }}>Edit Diet Advice</Text>
+                  <Text style={{ color: '#6B7280', fontSize: 15, fontWeight: '700' }}>Edit Diet Advice</Text>
                 </TouchableOpacity>
               ) : isEditingDiet || !dietAdvice ? (
                 <TouchableOpacity onPress={() => setIsEditingDiet(false)} style={{ width: '100%', paddingVertical: 14, backgroundColor: COLORS.secondary, borderRadius: 12, alignItems: 'center', shadowColor: COLORS.secondary, }}>
@@ -270,7 +271,7 @@ export default function EditPrescriptionScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAFC',
+    backgroundColor: '#F2F1F0',
   },
   content: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 180 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
   headlineHighlight: { color: COLORS.text, fontFamily: FONTS.bold, fontWeight: '700' },
   subtitle: { fontSize: 14, fontFamily: FONTS.serif,  color: COLORS.gray, marginTop: 4 },
   
-  card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', shadowColor: COLORS.black, marginBottom: 20 },
+  card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#E5E7EB', shadowColor: COLORS.black, marginBottom: 20 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
   cardHeaderBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
   iconBox: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.surface, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
   rowGrid: { flexDirection: 'row' },
 
   systemToggle: { flexDirection: 'row', backgroundColor: COLORS.surface, borderRadius: 16, padding: 16, marginBottom: 16, },
-  systemChip: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#e2e8f0', backgroundColor: '#FAFAFC' },
+  systemChip: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#F2F1F0' },
   systemChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.text },
   systemChipText: { fontSize: 12, fontFamily: FONTS.bold, fontWeight: '700', color: COLORS.gray },
   systemChipTextActive: { color: COLORS.text },

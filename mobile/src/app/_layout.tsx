@@ -2,25 +2,32 @@ import '@/lib/cryptoPolyfill';
 import { configureDoseNotifications, subscribeToDoseNotificationTaps } from '@/lib/doseNotifications';
 import { registerPushNotifications, subscribeToPushTokenChanges } from '@/lib/pushNotifications';
 import { toMobileNotificationHref } from '@/lib/notificationRoute';
-import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { isExpoGo } from '@/lib/notificationChannels';
+import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
-import { ClerkProvider, ClerkLoaded, useAuth } from '@clerk/expo';
+import { ClerkProvider, useAuth } from '@clerk/expo';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Platform, StatusBar, Text, View, AppState } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LanguageProvider } from '@/lib/LanguageContext';
 import { NotificationProvider } from '@/lib/NotificationContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { CallProvider } from '@/components/CallProvider';
+import { COLORS } from '@/constants/theme';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      staleTime: 30_000,
+      gcTime: 5 * 60_000,
       retry: (failureCount, error: any) => {
         // Do not retry 401, 403, or ROLE_MISMATCH errors
         if (error?.status === 401 || error?.status === 403 || error?.code === 'ROLE_MISMATCH') {
@@ -55,7 +62,35 @@ const tokenCache = {
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
-SplashScreen.setOptions({ duration: 0, fade: false });
+SystemUI.setBackgroundColorAsync(COLORS.primary).catch(() => {});
+if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
+
+function GlobalStatusBar() {
+  const insets = useSafeAreaInsets();
+  return (
+    <>
+      <ExpoStatusBar style="light" />
+      {Platform.OS === 'android' && (
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
+      )}
+      {insets.top > 0 && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: COLORS.primary,
+            zIndex: 9999,
+            elevation: 9999,
+          }}
+        />
+      )}
+    </>
+  );
+}
 
 function RootLayoutNav() {
   useEffect(() => {
@@ -90,6 +125,36 @@ function RootLayoutNav() {
     });
   }, [router]);
 
+  // OTA: pick up published JS/asset updates on launch (no-op in dev / missing native module).
+  useEffect(() => {
+    if (__DEV__) return;
+    const applyOtaUpdate = async () => {
+      try {
+        const Updates = require('expo-updates') as typeof import('expo-updates');
+        if (!Updates.isEnabled) return;
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (e) {
+        console.log('[OTA] update check failed', e);
+      }
+    };
+    void applyOtaUpdate();
+  }, []);
+
+  useEffect(() => {
+    try {
+      StatusBar.setBarStyle('light-content', true);
+      if (Platform.OS === 'android') {
+        StatusBar.setBackgroundColor(COLORS.primary, true);
+      }
+    } catch {
+      // ignore if native status bar is unavailable
+    }
+  }, [segments]);
+
   useEffect(() => {
     if (!isLoaded) return;
     const seg = segments[0];
@@ -99,7 +164,7 @@ function RootLayoutNav() {
     // admin/verify, ...) is a legitimate destination and must NOT be bounced
     // back to the dashboard the moment it mounts: doing that is what made
     // "Join Video Call" instantly return to the schedule with a different tab.
-    const onAuthScreen = !seg || seg === 'sign-in' || seg === 'sign-up' || seg === 'explore';
+    const onAuthScreen = !seg || seg === 'onboarding' || seg === 'sign-in' || seg === 'sign-up' || seg === 'explore';
     if (isSignedIn && onAuthScreen) {
       router.replace('/(dashboard)');
     } else if (!isSignedIn && (inDashboard || (seg === 'video-call' || seg === 'chat'))) {
@@ -109,8 +174,8 @@ function RootLayoutNav() {
 
   if (!isLoaded) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f6f7f3' }}>
-        <ActivityIndicator size="large" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0' }}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
@@ -119,14 +184,26 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
+    DMSans_600SemiBold,
     DMSans_700Bold,
     DMSerifDisplay_400Regular,
   });
 
-  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: '#f6f7f3' }} />;
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0' }}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
 
   if (!publishableKey) {
     // Clerk publishable key is missing — this happens when the app is built
@@ -136,12 +213,12 @@ export default function RootLayout() {
     // and crash with an opaque "useAuth can only be used within ClerkProvider" error.
     return (
       <SafeAreaProvider>
-        <StatusBar barStyle="dark-content" />
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f6f7f3', padding: 32 }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A', marginBottom: 8, textAlign: 'center' }}>
+        <GlobalStatusBar />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0', padding: 32 }}>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: '#030315', marginBottom: 8, textAlign: 'center' }}>
             Configuration Error
           </Text>
-          <Text style={{ fontSize: 14, color: '#64748B', textAlign: 'center', lineHeight: 20 }}>
+          <Text style={{ fontSize: 14, color: '#6B7280', textAlign: 'center', lineHeight: 20 }}>
             Missing Clerk publishable key (EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY).{'\n\n'}
             Add this key to your EAS build secrets and rebuild the app.
           </Text>
@@ -151,12 +228,11 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
-      <ErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-            <ClerkLoaded>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#F2F1F0' }}>
+      <SafeAreaProvider>
+        <ErrorBoundary>
+          <QueryClientProvider client={queryClient}>
+            <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
               <NotificationProvider>
                 <LanguageProvider>
                   <CallProvider>
@@ -164,11 +240,12 @@ export default function RootLayout() {
                   </CallProvider>
                 </LanguageProvider>
               </NotificationProvider>
-            </ClerkLoaded>
-          </ClerkProvider>
-        </QueryClientProvider>
-        <Toast topOffset={50} />
-      </ErrorBoundary>
-    </SafeAreaProvider>
+            </ClerkProvider>
+          </QueryClientProvider>
+          <Toast topOffset={50} />
+        </ErrorBoundary>
+        <GlobalStatusBar />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -87,7 +87,8 @@ export function useDoctorNotifications(token: AuthToken) {
       }
     },
     enabled: !!token,
-    refetchInterval: 30000,
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
   });
 }
 export function useDoctorClinics(token: AuthToken) {
@@ -245,7 +246,9 @@ export function useDoctorAppointments(uid: string | null, token: AuthToken, hasA
       return normalizeAppointments(data?.appointments ?? data?.data ?? data);
     },
     enabled: !!token && !!uid,
-    refetchInterval: 20000,
+    staleTime: 5_000,
+    refetchInterval: hasActiveCall ? false : 10_000,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -498,7 +501,7 @@ export function useDoctorWallet(
             id: t.appointment_id || `tx-${idx}`,
             direction: 'credit' as const,
             category: 'consultation',
-            status: t.transfer_status === 'paid' ? 'completed' : 'pending',
+            status: t.transfer_status === 'success' || t.transfer_status === 'paid' ? 'completed' : 'pending',
             amount: Number(t.amount || 0),
             currency: 'INR',
             description: t.patient_name ? `Consultation with ${t.patient_name}` : 'Patient consultation',
@@ -543,5 +546,6 @@ export function useDoctorWallet(
     },
     enabled: !!token && enabled,
     staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
 }

@@ -74,6 +74,30 @@ export function parseEmailList(value: string | null | undefined): string[] {
         .filter((email) => email.includes('@'));
 }
 
+export async function reconcileSettledPayouts(did: string): Promise<void> {
+    // Self-heal any payout_requests already marked processed/rejected/failed/cancelled
+    // whose pending hold row in wallet_transactions wasn't settled yet.
+    await sql`
+        UPDATE wallet_transactions wt
+        SET
+            status = CASE
+                WHEN pr.status = 'processed' THEN 'completed'
+                ELSE 'reversed'
+            END,
+            description = CASE
+                WHEN pr.status = 'processed' THEN 'Payout processed'
+                ELSE 'Payout request ' || pr.status
+            END,
+            updated_at = NOW()
+        FROM payout_requests pr
+        WHERE wt.payout_request_id = pr.payout_request_id
+          AND pr.did = ${did}
+          AND pr.status IN ('processed', 'rejected', 'failed', 'cancelled')
+          AND wt.category = 'payout'
+          AND wt.status = 'pending'
+    `;
+}
+
 export async function getDoctorWalletSummary(did: string): Promise<DoctorWalletSummary> {
     const [row] = await sql`
         SELECT

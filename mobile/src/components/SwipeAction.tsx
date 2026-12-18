@@ -1,157 +1,260 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Animated, PanResponder, Dimensions, ActivityIndicator } from 'react-native';
-import { Check, X, ChevronRight, ChevronLeft } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  withSpring,
+} from 'react-native-reanimated';
+import { Check, ChevronRight } from 'lucide-react-native';
 import { COLORS, FONTS } from '@/constants/theme';
 
+const KNOB_SIZE = 46;
+const TRACK_PADDING = 4;
+const SPRING_CONFIG = {
+  damping: 30,
+  stiffness: 360,
+  mass: 0.55,
+  overshootClamping: true,
+};
+const COMPLETE_RATIO = 0.7;
+const FLING_VELOCITY = 650;
+const MAX_OVERSTRETCH = 8;
+
 interface SwipeActionProps {
-  onConfirm: () => void;
-  onCancel: () => void;
+  onConfirm: () => void | Promise<unknown>;
   isPending?: boolean;
+  label?: string;
+  completeLabel?: string;
 }
 
-export function SwipeAction({ onConfirm, onCancel, isPending }: SwipeActionProps) {
-  const pan = useRef(new Animated.ValueXY()).current;
+export function SwipeAction({
+  onConfirm,
+  isPending = false,
+  label = 'Swipe right to confirm',
+  completeLabel = 'Booking Confirmed',
+}: SwipeActionProps) {
   const [containerWidth, setContainerWidth] = useState(0);
-  const knobWidth = 60;
-  
-  const threshold = (containerWidth / 2) - (knobWidth / 2) - 10; 
+  const [isComplete, setIsComplete] = useState(false);
+  const translateX = useSharedValue(0);
+  const startX = useSharedValue(0);
+  const arrowProgress = useSharedValue(0);
+  const threshold = Math.max(containerWidth - KNOB_SIZE - TRACK_PADDING * 2, 0);
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => !isPending,
-      onStartShouldSetPanResponderCapture: () => !isPending,
-      onMoveShouldSetPanResponder: () => !isPending,
-      onMoveShouldSetPanResponderCapture: () => !isPending,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (e, gestureState) => {
-        if (isPending) return;
-        let newX = gestureState.dx;
-        // constrain to threshold
-        if (newX > threshold) newX = threshold;
-        if (newX < -threshold) newX = -threshold;
-        pan.setValue({ x: newX, y: 0 });
-      },
-      onPanResponderRelease: (e, gestureState) => {
-        if (isPending) return;
-        if (gestureState.dx > threshold * 0.8) {
-          // Trigger Confirm
-          Animated.spring(pan, { toValue: { x: threshold, y: 0 }, useNativeDriver: false }).start(() => {
-            onConfirm();
-            setTimeout(() => pan.setValue({ x: 0, y: 0 }), 1000); // reset after a delay
-          });
-        } else if (gestureState.dx < -threshold * 0.8) {
-          // Trigger Cancel
-          Animated.spring(pan, { toValue: { x: -threshold, y: 0 }, useNativeDriver: false }).start(() => {
-            onCancel();
-            setTimeout(() => pan.setValue({ x: 0, y: 0 }), 1000);
-          });
-        } else {
-          // Snap back
-          Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
-        }
-      },
+  useEffect(() => {
+    if (isComplete || isPending) {
+      arrowProgress.value = 0;
+      return;
+    }
+    arrowProgress.value = withRepeat(
+      withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+  }, [arrowProgress, isComplete, isPending]);
+
+  const handleComplete = () => {
+    if (isComplete) return;
+    setIsComplete(true);
+    setTimeout(async () => {
+      try {
+        await onConfirm();
+      } catch {
+        setIsComplete(false);
+        translateX.value = withSpring(0, SPRING_CONFIG);
+      }
+    }, 320);
+  };
+
+  const panGesture = Gesture.Pan()
+    .enabled(!isPending && !isComplete && threshold > 0)
+    .activeOffsetX(3)
+    .failOffsetY([-14, 14])
+    .shouldCancelWhenOutside(false)
+    .onBegin(() => {
+      cancelAnimation(translateX);
+      startX.value = translateX.value;
     })
-  ).current;
+    .onUpdate((event) => {
+      const next = startX.value + event.translationX;
+      if (next <= 0) {
+        translateX.value = 0;
+      } else if (next > threshold) {
+        // Gentle rubber-band past the end so the drag never hits a hard wall.
+        const overshoot = Math.min((next - threshold) * 0.12, MAX_OVERSTRETCH);
+        translateX.value = threshold + overshoot;
+      } else {
+        translateX.value = next;
+      }
+    })
+    .onEnd((event) => {
+      const endX = startX.value + event.translationX;
+      const reachedEnd = endX >= threshold - 1;
+      const hasFling =
+        event.velocityX > FLING_VELOCITY && endX > threshold * 0.3;
+      if (
+        threshold > 0 &&
+        (reachedEnd || endX >= threshold * COMPLETE_RATIO || hasFling)
+      ) {
+        // Glide to the end first, then flip to the completed state once the
+        // knob has actually arrived — avoids the abrupt jump at release.
+        translateX.value = withSpring(
+          threshold,
+          { ...SPRING_CONFIG, velocity: event.velocityX },
+          (finished) => {
+            if (finished) runOnJS(handleComplete)();
+          }
+        );
+        return;
+      }
+      translateX.value = withSpring(0, {
+        ...SPRING_CONFIG,
+        velocity: event.velocityX,
+      });
+    });
+
+  const knobStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  const chevronGroupStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: arrowProgress.value * 5 }],
+  }));
+
+  const chevron1Style = useAnimatedStyle(() => ({
+    opacity: 0.4 + 0.6 * Math.max(0, 1 - Math.abs(arrowProgress.value - 0.15) * 2.2),
+  }));
+
+  const chevron2Style = useAnimatedStyle(() => ({
+    opacity: 0.4 + 0.6 * Math.max(0, 1 - Math.abs(arrowProgress.value - 0.5) * 2.2),
+  }));
+
+  const chevron3Style = useAnimatedStyle(() => ({
+    opacity: 0.4 + 0.6 * Math.max(0, 1 - Math.abs(arrowProgress.value - 0.85) * 2.2),
+  }));
 
   return (
-    <View 
-      style={styles.container} 
-      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
-    >
-      {/* Background Track */}
-      <View style={styles.track}>
-        {/* Left icon (Cancel) */}
-        <View style={[styles.iconContainer, { left: 16 }]}>
-          <X size={20} color={COLORS.error} />
-          <Text style={[styles.bgText, { color: COLORS.error, marginLeft: 4 }]}>Cancel</Text>
-        </View>
-
-        {/* Right icon (Confirm) */}
-        <View style={[styles.iconContainer, { right: 16 }]}>
-          <Text style={[styles.bgText, { color: COLORS.completeBtnText, marginRight: 4 }]}>Confirm</Text>
-          <Check size={20} color={COLORS.completeBtnText} />
-        </View>
-      </View>
-
-      {/* Draggable Knob */}
-      {containerWidth > 0 && (
-        <Animated.View
-          {...panResponder.panHandlers}
-          style={[
-            styles.knob,
-            {
-              transform: [{ translateX: pan.x }],
-            },
-          ]}
-        >
-          {isPending ? (
-            <ActivityIndicator size="small" color={COLORS.text} />
+    <GestureDetector gesture={panGesture}>
+      <View
+        collapsable={false}
+        style={[styles.container, isComplete && styles.containerComplete]}
+        onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
+      >
+        <View style={[styles.track, isComplete && styles.trackComplete]}>
+          {isComplete ? (
+            <Check size={16} color={COLORS.white} strokeWidth={2.6} />
           ) : (
-            <View style={styles.knobInner}>
-              <ChevronLeft size={16} color={COLORS.gray} />
-              <View style={styles.knobGrip} />
-              <ChevronRight size={16} color={COLORS.gray} />
-            </View>
+            <Animated.View style={[styles.chevronGroup, chevronGroupStyle]}>
+              <Animated.View style={chevron1Style}>
+                <ChevronRight size={13} color={COLORS.white} strokeWidth={2.5} />
+              </Animated.View>
+              <Animated.View style={[styles.chevronOverlap, chevron2Style]}>
+                <ChevronRight size={13} color={COLORS.white} strokeWidth={2.5} />
+              </Animated.View>
+              <Animated.View style={[styles.chevronOverlap, chevron3Style]}>
+                <ChevronRight size={13} color={COLORS.white} strokeWidth={2.5} />
+              </Animated.View>
+            </Animated.View>
           )}
-        </Animated.View>
-      )}
-    </View>
+          <Text
+            style={[styles.trackText, isComplete && styles.trackTextComplete]}
+            numberOfLines={1}
+          >
+            {isComplete ? completeLabel : label}
+          </Text>
+        </View>
+
+        {!isComplete && (
+          <Animated.View
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            style={[styles.knob, knobStyle]}
+          >
+            {isPending ? (
+              <ActivityIndicator size="small" color={COLORS.primary} />
+            ) : (
+              <Check size={20} color={COLORS.primary} strokeWidth={2.6} />
+            )}
+          </Animated.View>
+        )}
+      </View>
+    </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#F1F5F9', // light gray track
-    marginBottom: 16,
-    justifyContent: 'center',
-    alignItems: 'center', // center the knob initially
-    overflow: 'hidden',
+    height: KNOB_SIZE + TRACK_PADDING * 2 + 2,
+    borderRadius: 16,
+    backgroundColor: '#6F94E0',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#6F94E0',
+    marginBottom: 12,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  containerComplete: {
+    backgroundColor: '#10B981',
+    borderColor: '#059669',
   },
   track: {
-    ...StyleSheet.absoluteFill,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    gap: 8,
+    paddingLeft: KNOB_SIZE + TRACK_PADDING * 2,
+    paddingRight: 14,
   },
-  iconContainer: {
-    position: 'absolute',
+  trackComplete: {
+    paddingLeft: 18,
+    paddingRight: 18,
+  },
+  chevronGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: '100%',
   },
-  bgText: {
+  chevronOverlap: {
+    marginLeft: -6,
+  },
+  trackText: {
+    color: COLORS.white,
     fontFamily: FONTS.bold,
-    fontSize: 13,
+    fontWeight: '700',
+    fontSize: 10,
+    letterSpacing: 0.4,
     textTransform: 'uppercase',
+    flexShrink: 1,
+  },
+  trackTextComplete: {
+    color: COLORS.white,
+    fontFamily: FONTS.bold,
+    fontWeight: '700',
+    fontSize: 14,
+    letterSpacing: 0,
+    textTransform: 'none',
+    textAlign: 'center',
   },
   knob: {
-    width: 60,
-    height: 44,
-    borderRadius: 22,
+    position: 'absolute',
+    left: TRACK_PADDING,
+    top: TRACK_PADDING,
+    width: KNOB_SIZE,
+    height: KNOB_SIZE,
+    borderRadius: 12,
     backgroundColor: COLORS.white,
-    justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
+    justifyContent: 'center',
+    shadowColor: '#1E293B',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
+    shadowOpacity: 0.14,
+    shadowRadius: 5,
     elevation: 3,
-    zIndex: 10,
-  },
-  knobInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  knobGrip: {
-    width: 4,
-    height: 16,
-    backgroundColor: '#CBD5E1',
-    borderRadius: 2,
-    marginHorizontal: 2,
+    zIndex: 2,
   },
 });

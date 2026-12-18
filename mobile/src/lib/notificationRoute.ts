@@ -22,12 +22,11 @@ export function toMobileNotificationHref(
   }
 
   if (!url) {
-    if (data?.type === 'appointment') return '/(dashboard)' as Href;
-    return '/(dashboard)/notifications' as Href;
+    return '/(dashboard)' as Href;
   }
 
   const trimmed = url.trim();
-  if (!trimmed) return null;
+  if (!trimmed) return '/(dashboard)' as Href;
 
   if (trimmed === '/dashboard' || trimmed === '/dashboard/') {
     return '/(dashboard)' as Href;
@@ -42,6 +41,10 @@ export function toMobileNotificationHref(
     : `/${withoutDashboard}`;
 
   if (path === '/appointments' || path.startsWith('/appointments/')) {
+    return '/(dashboard)' as Href;
+  }
+
+  if (path === '/notifications' || path.startsWith('/notifications/')) {
     return '/(dashboard)' as Href;
   }
 

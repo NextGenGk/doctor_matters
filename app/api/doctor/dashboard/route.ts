@@ -21,7 +21,12 @@ export async function GET(request: NextRequest) {
             });
         }
 
-        const allAppointments = await sql`SELECT * FROM appointments WHERE did = ${doctor.did}`;
+        const allAppointments = await sql`
+            SELECT a.*, p.uid AS patient_uid
+            FROM appointments a
+            LEFT JOIN patients p ON p.pid = a.pid
+            WHERE a.did = ${doctor.did}
+        `;
 
         const now = new Date();
         const todayString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -33,7 +38,9 @@ export async function GET(request: NextRequest) {
         const pendingApprovals = allAppointments?.filter(apt => apt.status === 'scheduled').length || 0;
         const pendingRequests = allAppointments?.filter(apt => apt.status === 'pending').length || 0;
         
-        const uniquePatients = new Set(allAppointments?.map(apt => apt.pid));
+        // Count distinct people, not distinct patient rows or appointments.
+        const patientKey = (apt: any) => apt.patient_uid || apt.pid;
+        const uniquePatients = new Set(allAppointments?.map(patientKey));
         const totalPatients = uniquePatients.size;
 
         const prescriptionsRes = await sql`SELECT COUNT(*) as cnt FROM prescriptions WHERE did = ${doctor.did} AND is_active = true`;
@@ -65,7 +72,7 @@ export async function GET(request: NextRequest) {
             const weekEnd = new Date(weekStart);
             weekEnd.setDate(weekEnd.getDate() + 7);
             const weekPatients = new Set(
-                allAppointments?.filter(apt => { const d = new Date(apt.scheduled_date); return d >= weekStart && d < weekEnd; }).map(apt => apt.pid)
+                allAppointments?.filter(apt => { const d = new Date(apt.scheduled_date); return d >= weekStart && d < weekEnd; }).map(patientKey)
             );
             patientsData.push({ date: `Week ${4 - i}`, patients: weekPatients.size });
         }

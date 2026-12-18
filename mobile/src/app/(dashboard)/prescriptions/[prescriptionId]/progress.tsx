@@ -10,8 +10,7 @@ import {
   Activity, 
   Calendar, 
   Pill, 
-  Check, 
-  AlertCircle 
+  Check 
 } from 'lucide-react-native';
 import { TranslatedText } from '@/components/TranslatedText';
 import { useDoctorPrescriptionStats } from '@/hooks/queries/doctorQueries';
@@ -21,10 +20,10 @@ import { COLORS, FONTS } from '@/constants/theme';
 import { HeaderTitle } from '@/components/HeaderOptions';
 
 const STATUS_CONFIG: Record<string, { bg: string; border: string; color: string; label: string }> = {
-  taken: { bg: '#ECFDF5', border: '#A7F3D0', color: '#059669', label: 'Taken' },
-  skipped: { bg: '#F8FAFC', border: '#E2E8F0', color: '#64748B', label: 'Skipped' },
+  taken: { bg: COLORS.secondary, border: '#DBEAFE', color: COLORS.badgeText, label: 'Taken' },
+  skipped: { bg: '#F3F4F6', border: '#E5E7EB', color: '#6B7280', label: 'Skipped' },
   missed: { bg: '#FEF2F2', border: '#FECACA', color: '#DC2626', label: 'Missed' },
-  pending: { bg: '#F8FAFC', border: '#E2E8F0', color: '#64748B', label: 'Upcoming' },
+  pending: { bg: '#F3F4F6', border: '#E5E7EB', color: '#6B7280', label: 'Upcoming' },
 };
 
 const DOSES_PER_GROUP = 30;
@@ -58,7 +57,7 @@ export default function PrescriptionProgressScreen() {
   useEffect(() => {
     const interval = setInterval(() => {
       void refetch();
-    }, 5000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [refetch]);
 
@@ -66,7 +65,7 @@ export default function PrescriptionProgressScreen() {
     return (
       <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#5C85D9" />
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       </SafeAreaView>
     );
@@ -77,7 +76,8 @@ export default function PrescriptionProgressScreen() {
       <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <Stack.Screen options={{ 
           headerTitle: () => <HeaderTitle title="Adherence" subtitle="Dose Logs & Medication Progress" />,
-          headerStyle: { backgroundColor: '#FFFFFF' },
+          headerStyle: { backgroundColor: COLORS.primary },
+          headerTintColor: COLORS.white,
           headerShadowVisible: false,
           headerLeft: () => (
             <TouchableOpacity
@@ -90,15 +90,15 @@ export default function PrescriptionProgressScreen() {
                 height: 36,
                 borderRadius: 18,
                 borderWidth: 1,
-                borderColor: '#e5e7eb',
-                backgroundColor: '#FFFFFF',
+                borderColor: 'rgba(255,255,255,0.35)',
+                backgroundColor: 'rgba(255,255,255,0.15)',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginVertical: 6,
               }}
               activeOpacity={0.7}
             >
-              <ChevronLeft size={20} color="#374151" />
+              <ChevronLeft size={20} color={COLORS.white} />
             </TouchableOpacity>
           ),
           headerRight: () => <View style={{ width: 36, height: 36 }} />,
@@ -121,7 +121,7 @@ export default function PrescriptionProgressScreen() {
   const visibleGroups = doseLog.filter((group) => medFilter === 'all' || group.medicine_name === medFilter);
 
   const getAdherenceBadge = (rate: number) => {
-    if (rate >= 80) return { label: 'Optimal', bg: '#ECFDF5', border: '#A7F3D0', text: '#059669', dot: '#10B981' };
+    if (rate >= 80) return { label: 'Optimal', bg: COLORS.secondary, border: '#DBEAFE', text: COLORS.badgeText, dot: COLORS.primary };
     return { label: 'Attention Needed', bg: '#FEF2F2', border: '#FECACA', text: '#DC2626', dot: '#EF4444' };
   };
 
@@ -132,8 +132,9 @@ export default function PrescriptionProgressScreen() {
       <Stack.Screen options={{ 
         headerTitle: () => <HeaderTitle title="Adherence" subtitle="Dose Logs & Medication Progress" />,
         headerStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: COLORS.primary,
         },
+        headerTintColor: COLORS.white,
         headerShadowVisible: false,
         headerLeft: () => (
           <TouchableOpacity
@@ -146,15 +147,15 @@ export default function PrescriptionProgressScreen() {
               height: 36,
               borderRadius: 18,
               borderWidth: 1,
-              borderColor: '#e5e7eb',
-              backgroundColor: '#FFFFFF',
+              borderColor: 'rgba(255,255,255,0.35)',
+              backgroundColor: 'rgba(255,255,255,0.15)',
               alignItems: 'center',
               justifyContent: 'center',
               marginVertical: 6,
             }}
             activeOpacity={0.7}
           >
-            <ChevronLeft size={20} color="#374151" />
+            <ChevronLeft size={20} color={COLORS.white} />
           </TouchableOpacity>
         ),
         headerRight: () => <View style={{ width: 36, height: 36 }} />,
@@ -167,8 +168,8 @@ export default function PrescriptionProgressScreen() {
           <RefreshControl
             refreshing={isRefetching}
             onRefresh={() => { void refetch(); }}
-            colors={['#5C85D9']}
-            tintColor="#5C85D9"
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }
       >
@@ -176,8 +177,8 @@ export default function PrescriptionProgressScreen() {
         <View style={styles.heroCard}>
           <View style={styles.heroHeaderRow}>
             <View style={styles.heroTitleGroup}>
-              <View style={[styles.iconBoxSmall, { backgroundColor: '#EEF3FB' }]}>
-                <Activity size={16} color="#3B66C4" />
+              <View style={[styles.iconBoxSmall, { backgroundColor: COLORS.secondary }]}>
+                <Activity size={16} color={COLORS.badgeText} />
               </View>
               <Text style={styles.heroCardLabel}><TranslatedText>Overall Adherence</TranslatedText></Text>
             </View>
@@ -203,7 +204,7 @@ export default function PrescriptionProgressScreen() {
                 styles.progressBarFill, 
                 { 
                   width: `${Math.min(stats.adherence_rate, 100)}%`,
-                  backgroundColor: stats.adherence_rate >= 80 ? '#10B981' : stats.adherence_rate >= 50 ? '#F59E0B' : '#5C85D9'
+                  backgroundColor: stats.adherence_rate >= 80 ? COLORS.primary : stats.adherence_rate >= 50 ? '#F59E0B' : '#EF4444'
                 }
               ]} 
             />
@@ -215,8 +216,8 @@ export default function PrescriptionProgressScreen() {
           {/* Total Doses */}
           <View style={styles.metricTile}>
             <View style={styles.metricHeaderRow}>
-              <View style={[styles.tileIconBox, { backgroundColor: '#EEF3FB' }]}>
-                <Calendar size={15} color="#3B66C4" />
+              <View style={[styles.tileIconBox, { backgroundColor: COLORS.secondary }]}>
+                <Calendar size={15} color={COLORS.badgeText} />
               </View>
               <Text style={styles.metricNumber}>{stats.total_doses}</Text>
             </View>
@@ -226,12 +227,12 @@ export default function PrescriptionProgressScreen() {
           {/* Doses Taken */}
           <View style={styles.metricTile}>
             <View style={styles.metricHeaderRow}>
-              <View style={[styles.tileIconBox, { backgroundColor: '#F0FDF4' }]}>
-                <CheckCircle2 size={15} color="#15803D" />
+              <View style={[styles.tileIconBox, { backgroundColor: COLORS.secondary }]}>
+                <CheckCircle2 size={15} color={COLORS.badgeText} />
               </View>
-              <Text style={[styles.metricNumber, { color: '#15803D' }]}>{stats.taken}</Text>
+              <Text style={[styles.metricNumber, { color: COLORS.badgeText }]}>{stats.taken}</Text>
             </View>
-            <Text style={[styles.metricLabel, { color: '#15803D' }]}><TranslatedText>Taken</TranslatedText></Text>
+            <Text style={[styles.metricLabel, { color: COLORS.badgeText }]}><TranslatedText>Taken</TranslatedText></Text>
           </View>
 
           {/* Skipped / Missed */}
@@ -248,12 +249,12 @@ export default function PrescriptionProgressScreen() {
           {/* Daily Rate */}
           <View style={styles.metricTile}>
             <View style={styles.metricHeaderRow}>
-              <View style={[styles.tileIconBox, { backgroundColor: '#EEF3FB' }]}>
-                <Clock size={15} color="#2563EB" />
+              <View style={[styles.tileIconBox, { backgroundColor: COLORS.secondary }]}>
+                <Clock size={15} color={COLORS.badgeText} />
               </View>
-              <Text style={[styles.metricNumber, { color: '#2563EB' }]}>{stats.daily_adherence_rate}%</Text>
+              <Text style={[styles.metricNumber, { color: COLORS.badgeText }]}>{stats.daily_adherence_rate}%</Text>
             </View>
-            <Text style={[styles.metricLabel, { color: '#2563EB' }]}><TranslatedText>Daily Rate</TranslatedText></Text>
+            <Text style={[styles.metricLabel, { color: COLORS.badgeText }]}><TranslatedText>Daily Rate</TranslatedText></Text>
           </View>
         </View>
 
@@ -267,9 +268,9 @@ export default function PrescriptionProgressScreen() {
             <View style={styles.card}>
               {stats.medicine_breakdown.map((med: any, idx: number) => {
                 const isOptimal = med.adherence_rate >= 80;
-                const statusColor = isOptimal ? '#059669' : '#DC2626';
-                const statusBg = isOptimal ? '#ECFDF5' : '#FEF2F2';
-                const statusBorder = isOptimal ? '#A7F3D0' : '#FECACA';
+                const statusColor = isOptimal ? COLORS.badgeText : '#DC2626';
+                const statusBg = isOptimal ? COLORS.secondary : '#FEF2F2';
+                const statusBorder = isOptimal ? '#DBEAFE' : '#FECACA';
 
                 return (
                   <View 
@@ -299,7 +300,7 @@ export default function PrescriptionProgressScreen() {
                           styles.progressBarFill, 
                           { 
                             width: `${Math.min(med.adherence_rate, 100)}%`,
-                            backgroundColor: isOptimal ? '#10B981' : '#5C85D9'
+                            backgroundColor: isOptimal ? COLORS.primary : '#EF4444'
                           }
                         ]} 
                       />
@@ -316,11 +317,11 @@ export default function PrescriptionProgressScreen() {
           <View style={styles.sectionContainer}>
             <View style={styles.sectionHeaderRow}>
               <View style={styles.sectionTitleWithIcon}>
-                <History size={17} color="#0F172A" />
+                <History size={17} color="#030315" />
                 <Text style={styles.sectionTitle}><TranslatedText>Dose Log</TranslatedText></Text>
               </View>
-              <View style={[styles.badgePill, { backgroundColor: '#EEF3FB', borderColor: '#DBEAFE' }]}>
-                <Text style={[styles.badgePillText, { color: '#2563EB' }]}>
+              <View style={[styles.badgePill, { backgroundColor: COLORS.secondary, borderColor: '#DBEAFE' }]}>
+                <Text style={[styles.badgePillText, { color: COLORS.badgeText }]}>
                   {doseLog.length} {doseLog.length === 1 ? 'med' : 'meds'}
                 </Text>
               </View>
@@ -381,8 +382,8 @@ export default function PrescriptionProgressScreen() {
                   {/* Dose Card Header */}
                   <View style={styles.doseCardHeader}>
                     <View style={styles.doseCardHeaderLeft}>
-                      <View style={[styles.iconBoxSmall, { backgroundColor: '#EEF3FB', borderColor: '#DBEAFE', borderWidth: 1 }]}>
-                        <Pill size={16} color="#5C85D9" />
+                      <View style={[styles.iconBoxSmall, { backgroundColor: COLORS.secondary, borderColor: '#DBEAFE', borderWidth: 1 }]}>
+                        <Pill size={16} color={COLORS.primary} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.doseMedTitle}>{group.medicine_name}</Text>
@@ -392,8 +393,8 @@ export default function PrescriptionProgressScreen() {
                       </View>
                     </View>
 
-                    <View style={[styles.badgePill, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
-                      <Text style={[styles.badgePillText, { color: '#334155' }]}>
+                    <View style={[styles.badgePill, { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB' }]}>
+                      <Text style={[styles.badgePillText, { color: '#6B7280' }]}>
                         {takenCount}/{totalCount} Taken
                       </Text>
                     </View>
@@ -425,7 +426,7 @@ export default function PrescriptionProgressScreen() {
 
                           <View style={[styles.doseItemRow, index === visible.length - 1 && { borderBottomWidth: 0 }]}>
                             <View style={styles.doseTimeGroup}>
-                              <Clock size={13} color="#64748B" />
+                              <Clock size={13} color="#6B7280" />
                               <Text style={styles.doseTimeText}>{dose.time}</Text>
                             </View>
 
@@ -480,8 +481,8 @@ export default function PrescriptionProgressScreen() {
             <View style={styles.card}>
               {stats.recent_activity.map((activity: any, idx: number) => {
                 const isTaken = activity.status === 'taken';
-                const statusColor = isTaken ? '#059669' : '#DC2626';
-                const statusBg = isTaken ? '#ECFDF5' : '#FEF2F2';
+                const statusColor = isTaken ? COLORS.badgeText : '#DC2626';
+                const statusBg = isTaken ? COLORS.secondary : '#FEF2F2';
 
                 return (
                   <View 
@@ -527,7 +528,7 @@ export default function PrescriptionProgressScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: COLORS.background,
   },
   content: {
     paddingHorizontal: 16,
@@ -544,7 +545,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#EEF3FB',
+    backgroundColor: COLORS.secondary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -553,25 +554,30 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
     textAlign: 'center',
   },
   emptyText: {
     fontSize: 13,
     fontFamily: FONTS.regular,
-    color: '#64748B',
+    color: '#6B7280',
     textAlign: 'center',
     marginTop: 8,
     marginBottom: 20,
     lineHeight: 19,
   },
   backBtn: {
-    backgroundColor: '#5C85D9',
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingVertical: 13,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    elevation: 3,
   },
   backText: {
     color: '#FFFFFF',
@@ -587,7 +593,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#1E293B',
@@ -599,16 +605,16 @@ const styles = StyleSheet.create({
 
   // Hero Card
   heroCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E8EDF5',
     padding: 18,
     marginBottom: 14,
     shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
     elevation: 2,
   },
   heroHeaderRow: {
@@ -633,7 +639,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   statusBadgePill: {
     flexDirection: 'row',
@@ -661,26 +667,26 @@ const styles = StyleSheet.create({
     fontSize: 34,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
     lineHeight: 40,
   },
   heroScoreSub: {
     fontSize: 12.5,
     fontFamily: FONTS.medium,
-    color: '#64748B',
+    color: '#6B7280',
     marginTop: 2,
   },
   progressBarBg: {
     width: '100%',
     height: 7,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
     borderRadius: 4,
     overflow: 'hidden',
   },
   progressBarBgMed: {
     width: '100%',
     height: 5,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
     borderRadius: 3,
     overflow: 'hidden',
     marginTop: 8,
@@ -698,17 +704,17 @@ const styles = StyleSheet.create({
   },
   metricTile: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E8EDF5',
     padding: 10,
     justifyContent: 'space-between',
     minHeight: 76,
     shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
     elevation: 1,
   },
   metricHeaderRow: {
@@ -728,13 +734,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   metricLabel: {
     fontSize: 10.5,
     fontFamily: FONTS.bold,
     fontWeight: '600',
-    color: '#64748B',
+    color: '#6B7280',
   },
 
   // Sections
@@ -757,7 +763,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   badgePill: {
     paddingHorizontal: 8,
@@ -773,15 +779,15 @@ const styles = StyleSheet.create({
 
   // White Card Surface
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E8EDF5',
     padding: 16,
     shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
     elevation: 2,
   },
 
@@ -791,7 +797,7 @@ const styles = StyleSheet.create({
   },
   medItemBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: '#F3F4F6',
     marginBottom: 6,
     paddingBottom: 14,
   },
@@ -804,12 +810,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   medSub: {
     fontSize: 11.5,
     fontFamily: FONTS.medium,
-    color: '#64748B',
+    color: '#6B7280',
     marginTop: 2,
   },
   medRateBadge: {
@@ -833,41 +839,41 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E8EDF5',
   },
   filterChipActive: {
-    backgroundColor: '#EEF3FB',
-    borderColor: '#DBEAFE',
+    backgroundColor: COLORS.secondary,
+    borderColor: '#DCE7F7',
   },
   filterChipText: {
     fontSize: 12,
     fontFamily: FONTS.medium,
     fontWeight: '600',
-    color: '#64748B',
+    color: '#6B7280',
   },
   filterChipTextActive: {
-    color: '#2563EB',
+    color: COLORS.badgeText,
     fontFamily: FONTS.bold,
     fontWeight: '700',
   },
 
   // Dose Card
   doseCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E8EDF5',
     padding: 16,
     marginBottom: 14,
     shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
     elevation: 2,
   },
   doseCardHeader: {
@@ -886,26 +892,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   doseMedSub: {
     fontSize: 11.5,
     fontFamily: FONTS.medium,
-    color: '#64748B',
+    color: '#6B7280',
     marginTop: 1,
   },
   doseNotesBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    padding: 10,
+    backgroundColor: '#F7F9FC',
+    borderRadius: 14,
+    padding: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E8EDF5',
   },
   doseNotesText: {
     fontSize: 12,
     fontFamily: FONTS.medium,
-    color: '#475569',
+    color: '#6B7280',
     fontStyle: 'italic',
   },
 
@@ -924,13 +930,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#64748B',
+    color: '#6B7280',
     letterSpacing: 0.4,
   },
   dateHeaderLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
   },
   doseItemRow: {
     flexDirection: 'row',
@@ -938,7 +944,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#F8FAFC',
+    borderBottomColor: '#F3F4F6',
   },
   doseTimeGroup: {
     flexDirection: 'row',
@@ -949,7 +955,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   doseStatusWrapper: {
     flexDirection: 'row',
@@ -978,18 +984,18 @@ const styles = StyleSheet.create({
   },
   showAllBtn: {
     marginTop: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: COLORS.secondary,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#DCE7F7',
   },
   showAllBtnText: {
     fontSize: 12.5,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#334155',
+    color: COLORS.primary,
   },
 
   // Recent Activity
@@ -1000,7 +1006,7 @@ const styles = StyleSheet.create({
   },
   activityBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: '#F3F4F6',
   },
   activityIconBox: {
     width: 32,
@@ -1014,7 +1020,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   activityStatusTag: {
     fontSize: 10,
@@ -1027,12 +1033,12 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   activityDateText: {
     fontSize: 10.5,
     fontFamily: FONTS.medium,
-    color: '#64748B',
+    color: '#6B7280',
     marginTop: 1,
   },
 });

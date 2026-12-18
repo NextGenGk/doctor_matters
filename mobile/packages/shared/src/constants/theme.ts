@@ -36,9 +36,9 @@ export const COLORS = {
   primaryLight: '#eef3fb',  // Light tint of primary for badges
   badge: '#eef3fb',         // Light color based on #5c85d9 for badges
   badgeText: '#3b66c4',     // Harmonious primary text for badges
-  text: '#334155',          // Slate text (Slate-700 / Slate-800)
-  textMuted: '#64748b',     // Slate muted text (Slate-500)
-  background: '#F8F9FA',    // Off-white for app background
+  text: '#030315',          // Near-black text
+  textMuted: '#6B7280',     // Muted gray text
+  background: '#F2F1F0',    // Patient-style off-white background
   surface: '#FFFFFF',       // Clean white for cards & elevated surfaces
   error: '#EF4444',         // Red alert color
   danger: '#EF4444',        // Red alert color
@@ -46,16 +46,16 @@ export const COLORS = {
   warning: '#EAB308',       // Yellow for notes / warnings
   notes: '#FEF9C3',         // Light yellow background for notes
   notesText: '#854D0E',     // Amber/yellow text for notes
-  success: '#86EFAC',       // Light green for success
-  successBg: '#DCFCE7',     // Soft light green background
-  successText: '#166534',   // Dark green text for success
+  success: '#93B4EE',       // Blue-toned positive state (no green)
+  successBg: '#EEF3FB',     // Light blue positive background
+  successText: '#3B66C4',   // Primary blue positive text
   completeBtnBg: '#5c85d9', // Unified with primary
   completeBtnBorder: '#5c85d9',
   completeBtnText: '#FFFFFF',
   white: '#FFFFFF',
-  black: '#1E293B',
-  gray: '#64748b',          // Slate-500
-  lightGray: '#E2E8F0',     // Slate-200 border / divider
+  black: '#030315',
+  gray: '#6B7280',          // Muted gray
+  lightGray: '#E5E7EB',     // Neutral border / divider
 } as const;
 
 export const SIZES = {

@@ -27,7 +27,7 @@ export const Fonts = Platform.select({
 export const FONTS = {
   regular: 'DMSans_400Regular',
   medium: 'DMSans_500Medium',
-  semiBold: 'DMSans_700Bold',
+  semiBold: 'DMSans_600SemiBold',
   serif: 'DMSans_700Bold',
   bold: 'DMSans_700Bold',
 };

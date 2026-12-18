@@ -124,12 +124,12 @@ async function claimPushDispatch(
     const rows = await db`
         UPDATE notifications
         SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
-            ${PUSH_DISPATCHED_AT_KEY}, ${new Date().toISOString()},
-            ${PUSH_CLAIM_TOKEN_KEY}, ${claimToken},
-            'push_channel', ${channelId}
+            ${PUSH_DISPATCHED_AT_KEY}::text, ${new Date().toISOString()}::text,
+            ${PUSH_CLAIM_TOKEN_KEY}::text, ${claimToken}::text,
+            'push_channel', ${channelId}::text
         )
         WHERE notification_id = ${notificationId}
-          AND COALESCE(metadata ->> ${PUSH_DISPATCHED_AT_KEY}, '') = ''
+          AND COALESCE(metadata ->> ${PUSH_DISPATCHED_AT_KEY}::text, '') = ''
         RETURNING *
     `;
 
@@ -146,10 +146,10 @@ async function releasePushDispatch(
         await db`
             UPDATE notifications
             SET metadata = COALESCE(metadata, '{}'::jsonb)
-                - ${PUSH_CLAIM_TOKEN_KEY}
-                - ${PUSH_DISPATCHED_AT_KEY}
+                - ${PUSH_CLAIM_TOKEN_KEY}::text
+                - ${PUSH_DISPATCHED_AT_KEY}::text
             WHERE notification_id = ${notificationId}
-              AND metadata ->> ${PUSH_CLAIM_TOKEN_KEY} = ${claimToken}
+              AND metadata ->> ${PUSH_CLAIM_TOKEN_KEY}::text = ${claimToken}
         `;
     } catch (error) {
         console.error('[notifications] failed to release push claim:', error);
@@ -171,12 +171,17 @@ export async function dispatchNotificationPush(
         || (claimedMetadata.aid
             ? NOTIFICATION_URLS.videoCall(String(claimedMetadata.aid))
             : NOTIFICATION_URLS.notifications);
-
+    const imageUrl = typeof claimedMetadata.image_url === 'string'
+        ? claimedMetadata.image_url
+        : typeof claimedMetadata.media_url === 'string'
+            ? claimedMetadata.media_url
+            : undefined;
     try {
         await sendPushToUid(claimed.notification.uid, {
             title: claimed.notification.title,
             body: claimed.notification.body,
             channelId: resolvedChannel,
+            imageUrl,
             data: {
                 url,
                 notification_id: claimed.notification.notification_id,

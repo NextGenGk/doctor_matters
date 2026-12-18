@@ -12,9 +12,7 @@ import {
   MapPin, 
   ChevronLeft, 
   Plus, 
-  CheckCircle2, 
   Video, 
-  Clock, 
   AlertCircle 
 } from 'lucide-react-native';
 import { TranslatedText } from '@/components/TranslatedText';
@@ -60,7 +58,7 @@ export default function PatientDetailScreen() {
 
   if (!patient) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <View style={styles.center}>
           <View style={styles.emptyIconCircle}>
             <User size={36} color="#94A3B8" />
@@ -92,17 +90,17 @@ export default function PatientDetailScreen() {
   const getStatusConfig = (status: string) => {
     switch (status?.toUpperCase()) {
       case 'CONFIRMED':
-        return { label: 'Confirmed', bg: '#EFF6FF', text: '#2563EB', dot: '#3B82F6', border: '#DBEAFE' };
+        return { label: 'Confirmed', bg: '#EFF6FF', text: '#3B66C4', dot: '#3B82F6', border: '#DBEAFE' };
       case 'IN_PROGRESS':
-        return { label: 'In Progress', bg: '#ECFDF5', text: '#059669', dot: '#10B981', border: '#A7F3D0' };
+        return { label: 'In Progress', bg: '#EEF3FB', text: '#3B66C4', dot: '#5C85D9', border: '#DBEAFE' };
       case 'PENDING':
         return { label: 'Pending', bg: '#FFFBEB', text: '#D97706', dot: '#F59E0B', border: '#FDE68A' };
       case 'COMPLETED':
-        return { label: 'Completed', bg: '#F1F5F9', text: '#475569', dot: '#94A3B8', border: '#E2E8F0' };
+        return { label: 'Completed', bg: '#F3F4F6', text: '#6B7280', dot: '#94A3B8', border: '#E5E7EB' };
       case 'CANCELLED':
         return { label: 'Cancelled', bg: '#FEF2F2', text: '#DC2626', dot: '#EF4444', border: '#FECACA' };
       default:
-        return { label: status || 'Scheduled', bg: '#F8FAFC', text: '#64748B', dot: '#94A3B8', border: '#E2E8F0' };
+        return { label: status || 'Scheduled', bg: '#F3F4F6', text: '#6B7280', dot: '#94A3B8', border: '#E5E7EB' };
     }
   };
 
@@ -131,8 +129,9 @@ export default function PatientDetailScreen() {
         options={{ 
           headerTitle: () => <HeaderTitle title="Patient Profile" subtitle="Patient details & medical history" />,
           headerStyle: {
-            backgroundColor: '#FFFFFF',
+            backgroundColor: COLORS.primary,
           },
+          headerTintColor: COLORS.white,
           headerShadowVisible: false,
           headerLeft: () => (
             <TouchableOpacity
@@ -145,26 +144,26 @@ export default function PatientDetailScreen() {
                 height: 36,
                 borderRadius: 18,
                 borderWidth: 1,
-                borderColor: '#e5e7eb',
-                backgroundColor: '#FFFFFF',
+                borderColor: 'rgba(255,255,255,0.35)',
+                backgroundColor: 'rgba(255,255,255,0.15)',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginVertical: 6,
               }}
               activeOpacity={0.7}
             >
-              <ChevronLeft size={20} color="#374151" />
+              <ChevronLeft size={20} color={COLORS.white} />
             </TouchableOpacity>
           ),
           headerRight: () => (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={{
                 width: 36,
                 height: 36,
                 borderRadius: 18,
                 borderWidth: 1,
-                borderColor: '#e5e7eb',
-                backgroundColor: '#FFFFFF',
+                borderColor: 'rgba(255,255,255,0.35)',
+                backgroundColor: 'rgba(255,255,255,0.15)',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginVertical: 6,
@@ -172,9 +171,9 @@ export default function PatientDetailScreen() {
               onPress={() => router.push(`/prescriptions/new?pid=${patient.pid}`)}
               activeOpacity={0.75}
             >
-              <Plus size={20} color="#374151" />
+              <Plus size={20} color={COLORS.white} />
             </TouchableOpacity>
-          ) 
+          )
         }} 
       />
 
@@ -236,7 +235,7 @@ export default function PatientDetailScreen() {
               ) : null}
               {patient.user?.email ? (
                 <TouchableOpacity 
-                  style={[styles.contactLine, patient.user?.phone ? { borderTopWidth: 1, borderTopColor: '#F1F5F9' } : {}]} 
+                  style={[styles.contactLine, patient.user?.phone ? { borderTopWidth: 1, borderTopColor: '#F3F4F6' } : {}]} 
                   onPress={handleEmail}
                   activeOpacity={0.7}
                 >
@@ -256,7 +255,7 @@ export default function PatientDetailScreen() {
               onPress={handleCall}
               activeOpacity={0.75}
             >
-              <Phone size={14} color="#334155" />
+              <Phone size={14} color="#6B7280" />
               <Text style={styles.actionBtnOutlineText}><TranslatedText>Call</TranslatedText></Text>
             </TouchableOpacity>
 
@@ -265,7 +264,7 @@ export default function PatientDetailScreen() {
               onPress={handleEmail}
               activeOpacity={0.75}
             >
-              <Mail size={14} color="#334155" />
+              <Mail size={14} color="#6B7280" />
               <Text style={styles.actionBtnOutlineText}><TranslatedText>Email</TranslatedText></Text>
             </TouchableOpacity>
 
@@ -430,13 +429,13 @@ export default function PatientDetailScreen() {
                     <View style={[styles.modeTag, isVideo ? styles.modeTagVideo : styles.modeTagClinic]}>
                       {isVideo ? (
                         <>
-                          <Video size={11} color="#2563EB" />
-                          <Text style={[styles.modeTagText, { color: '#2563EB' }]}>Video</Text>
+                          <Video size={11} color="#3B66C4" />
+                          <Text style={[styles.modeTagText, { color: '#3B66C4' }]}>Video</Text>
                         </>
                       ) : (
                         <>
-                          <MapPin size={11} color="#059669" />
-                          <Text style={[styles.modeTagText, { color: '#059669' }]}>Clinic</Text>
+                          <MapPin size={11} color="#3B66C4" />
+                          <Text style={[styles.modeTagText, { color: '#3B66C4' }]}>Clinic</Text>
                         </>
                       )}
                     </View>
@@ -475,8 +474,8 @@ export default function PatientDetailScreen() {
                       </Text>
                     </View>
 
-                    <View style={[styles.aptStatusPill, rx.is_active ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' } : { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' }]}>
-                      <Text style={[styles.aptStatusText, { color: rx.is_active ? '#059669' : '#64748B' }]}>
+                    <View style={[styles.aptStatusPill, rx.is_active ? { backgroundColor: '#EEF3FB', borderColor: '#DBEAFE' } : { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB' }]}>
+                      <Text style={[styles.aptStatusText, { color: rx.is_active ? '#3B66C4' : '#6B7280' }]}>
                         {rx.is_active ? 'Active' : 'Archived'}
                       </Text>
                     </View>
@@ -499,7 +498,7 @@ export default function PatientDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: COLORS.background,
   },
   content: {
     paddingHorizontal: 16,
@@ -516,13 +515,13 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
     textAlign: 'center',
   },
   errorText: {
     fontSize: 13.5,
     fontFamily: FONTS.regular,
-    color: '#64748B',
+    color: '#6B7280',
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 20,
@@ -552,7 +551,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   emptyText: {
-    color: '#64748B',
+    color: '#6B7280',
     fontFamily: FONTS.medium,
     fontSize: 14,
     textAlign: 'center',
@@ -565,7 +564,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#1E293B',
@@ -601,7 +600,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
     shadowColor: '#1E293B',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
@@ -628,7 +627,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 27,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
   },
   avatarFallback: {
     width: '100%',
@@ -643,7 +642,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
     marginBottom: 4,
   },
   metaChipsRow: {
@@ -656,22 +655,22 @@ const styles = StyleSheet.create({
     paddingVertical: 2.5,
     borderRadius: 6,
     borderWidth: 1,
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    backgroundColor: '#F3F4F6',
+    borderColor: '#E5E7EB',
   },
   metaChipText: {
     fontSize: 11,
     fontFamily: FONTS.medium,
     fontWeight: '600',
-    color: '#475569',
+    color: '#6B7280',
   },
 
   // Contact details box
   contactDetailsBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F3F4F6',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E5E7EB',
     paddingHorizontal: 12,
     marginBottom: 14,
   },
@@ -693,7 +692,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontFamily: FONTS.medium,
     fontWeight: '500',
-    color: '#334155',
+    color: '#6B7280',
     flex: 1,
   },
 
@@ -711,7 +710,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     minHeight: 36,
     gap: 5,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F3F4F6',
     borderWidth: 1,
     borderColor: '#CBD5E1',
   },
@@ -719,7 +718,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#334155',
+    color: '#6B7280',
   },
   actionBtnPrimary: {
     flex: 1.2,
@@ -751,7 +750,7 @@ const styles = StyleSheet.create({
     fontSize: 16.5,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
 
   // Health Summary Card
@@ -760,7 +759,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
     shadowColor: '#1E293B',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
@@ -789,12 +788,12 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
     flex: 1,
   },
   healthDivider: {
     height: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
     marginVertical: 10,
   },
   badgePill: {
@@ -802,8 +801,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 8,
     borderWidth: 1,
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    backgroundColor: '#F3F4F6',
+    borderColor: '#E5E7EB',
   },
   badgePillText: {
     fontSize: 11,
@@ -828,12 +827,12 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#2563EB',
+    color: '#3B66C4',
   },
   noDataText: {
     fontSize: 12,
     fontFamily: FONTS.medium,
-    color: '#64748B',
+    color: '#6B7280',
     fontStyle: 'italic',
   },
 
@@ -842,7 +841,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E5E7EB',
     paddingHorizontal: 16,
     paddingVertical: 4,
     shadowColor: '#1E293B',
@@ -862,7 +861,7 @@ const styles = StyleSheet.create({
   },
   aptBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: '#F3F4F6',
   },
   aptHeaderRow: {
     flexDirection: 'row',
@@ -887,7 +886,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: FONTS.medium,
     fontWeight: '600',
-    color: '#334155',
+    color: '#6B7280',
   },
   aptStatusPill: {
     flexDirection: 'row',
@@ -913,7 +912,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   modeTag: {
     flexDirection: 'row',
@@ -929,8 +928,8 @@ const styles = StyleSheet.create({
     borderColor: '#DBEAFE',
   },
   modeTagClinic: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#EEF3FB',
+    borderColor: '#DBEAFE',
   },
   modeTagText: {
     fontSize: 11,

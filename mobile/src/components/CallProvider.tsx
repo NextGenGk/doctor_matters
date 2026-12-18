@@ -97,8 +97,8 @@ interface CallContextValue {
 const CallContext = createContext<CallContextValue | undefined>(undefined);
 
 const COLORS = {
-  primary: '#048256',
-  primaryLight: '#E9F7EE',
+  primary: '#5C85D9',
+  primaryLight: '#EEF3FB',
   text: '#101828',
   muted: '#667085',
   white: '#FFFFFF',
@@ -150,7 +150,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     ) return;
     inFlightRef.current = true;
     try {
-      const response = await fetchWithAuth('/api/calls/active', getTokenRef.current);
+      const response = await fetchWithAuth('/api/calls/active', getTokenRef.current, {
+        timeoutMs: 45000,
+        logTimeout: false,
+      });
       if (!response.ok) throw new Error(`Active call poll failed (${response.status})`);
       const data = (await response.json()) as ActiveCallResponse;
       if (data.success === false) throw new Error(data.error || 'Active call poll failed');
@@ -223,7 +226,6 @@ export function CallProvider({ children }: { children: ReactNode }) {
       return;
     }
     const initialTimer = setTimeout(() => { void refresh(); }, 0);
-    const interval = setInterval(() => { void refresh(); }, 2000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         failureCountRef.current = 0;
@@ -233,7 +235,6 @@ export function CallProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       clearTimeout(initialTimer);
-      clearInterval(interval);
       subscription.remove();
     };
   }, [isSignedIn, refresh]);

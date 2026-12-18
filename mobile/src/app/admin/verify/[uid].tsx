@@ -40,9 +40,9 @@ export default function AdminVerificationScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.card}>
-          <View style={[styles.iconCircle, action === 'approve' ? styles.bgEmerald : styles.bgAmber]}>
+          <View style={[styles.iconCircle, action === 'approve' ? styles.bgBlue : styles.bgAmber]}>
             {action === 'approve' ? (
-              <CheckCircle2 size={32} color="#059669" />
+              <CheckCircle2 size={32} color="#3B66C4" />
             ) : (
               <XCircle size={32} color="#d97706" />
             )}
@@ -62,9 +62,9 @@ export default function AdminVerificationScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
-        <View style={[styles.iconCircle, action === 'approve' ? styles.bgEmerald : styles.bgRed]}>
+        <View style={[styles.iconCircle, action === 'approve' ? styles.bgBlue : styles.bgRed]}>
           {action === 'approve' ? (
-            <CheckCircle2 size={32} color="#059669" />
+            <CheckCircle2 size={32} color="#3B66C4" />
           ) : (
             <AlertCircle size={32} color={COLORS.tertiary} />
           )}
@@ -90,7 +90,7 @@ export default function AdminVerificationScreen() {
         )}
 
         <TouchableOpacity 
-          style={[styles.btn, action === 'approve' ? styles.btnEmerald : styles.btnRed]} 
+          style={[styles.btn, action === 'approve' ? styles.btnBlue : styles.btnRed]} 
           onPress={handleAction} 
           disabled={loading}
         >
@@ -109,19 +109,19 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.primary, justifyContent: 'center', padding: 8 },
   card: { backgroundColor: '#fff', borderRadius: 24, padding: 8, alignItems: 'center', },
   iconCircle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  bgEmerald: { backgroundColor: '#d1fae5' },
+  bgBlue: { backgroundColor: '#DBEAFE' },
   bgAmber: { backgroundColor: COLORS.tertiary },
   bgRed: { backgroundColor: COLORS.tertiary },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#0f172a', marginBottom: 8, textAlign: 'center' },
-  text: { fontSize: 14, color: '#64748b', textAlign: 'center', marginBottom: 24, lineHeight: 20 },
+  title: { fontSize: 24, fontWeight: 'bold', color: '#030315', marginBottom: 8, textAlign: 'center' },
+  text: { fontSize: 14, color: '#6B7280', textAlign: 'center', marginBottom: 24, lineHeight: 20 },
   subtext: { fontSize: 12, color: '#94a3b8', textAlign: 'center', marginBottom: 24 },
-  uidText: { fontFamily: 'monospace', fontSize: 12, backgroundColor: COLORS.primary, color: '#475569', fontWeight: 'bold' },
+  uidText: { fontFamily: 'monospace', fontSize: 12, backgroundColor: COLORS.primary, color: '#FFFFFF', fontWeight: 'bold' },
   inputGroup: { width: '100%', marginBottom: 24 },
-  label: { fontSize: 14, fontWeight: 'bold', color: '#334155', marginBottom: 8 },
-  input: { width: '100%', height: 100, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, padding: 8, textAlignVertical: 'top', backgroundColor: '#fff' },
+  label: { fontSize: 14, fontWeight: 'bold', color: '#6B7280', marginBottom: 8 },
+  input: { width: '100%', height: 100, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, padding: 8, textAlignVertical: 'top', backgroundColor: '#fff' },
   btn: { width: '100%', padding: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  btnEmerald: { backgroundColor: '#059669' },
+  btnBlue: { backgroundColor: '#5C85D9' },
   btnRed: { backgroundColor: COLORS.tertiary },
-  bgSlate: { backgroundColor: '#64748b' },
+  bgSlate: { backgroundColor: '#6B7280' },
   btnText: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
 });

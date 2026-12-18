@@ -288,32 +288,28 @@ export default function DoctorProfilePage() {
     }
   };
 
-  // Real-time polling for admin action
+  // Refresh verification status on demand (no polling).
+  const refreshVerificationStatus = async () => {
+    if (!verificationRequested || isVerified || !uid) return;
+    try {
+      const res = await fetch(`/api/doctor/profile/completion`);
+      const data = await res.json();
+      if (data.isVerified) {
+        setIsVerified(true);
+        setVerificationRequested(false);
+        if (typeof window !== 'undefined') localStorage.setItem('verificationRequested', 'false');
+        toast.success('Congratulations! Your profile has been officially verified by the admin team!', { duration: 8000 });
+        window.location.href = '/dashboard';
+      } else if (data.verificationRejected) {
+        toast.error(`Verification Rejected: ${data.verificationNotes}`, { duration: 10000 });
+        setVerificationRequested(false);
+        if (typeof window !== 'undefined') localStorage.setItem('verificationRequested', 'false');
+      }
+    } catch {}
+  };
+
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (verificationRequested && !isVerified && uid) {
-      interval = setInterval(async () => {
-         try {
-           const res = await fetch(`/api/doctor/profile/completion`);
-           const data = await res.json();
-           
-           if (data.isVerified) {
-              setIsVerified(true);
-              setVerificationRequested(false);
-              if (typeof window !== 'undefined') localStorage.setItem('verificationRequested', 'false');
-              toast.success('Congratulations! Your profile has been officially verified by the admin team!', { duration: 8000 });
-              clearInterval(interval);
-              window.location.href = '/dashboard';
-           } else if (data.verificationRejected) {
-              toast.error(`Verification Rejected: ${data.verificationNotes}`, { duration: 10000 });
-              setVerificationRequested(false);
-              if (typeof window !== 'undefined') localStorage.setItem('verificationRequested', 'false');
-              clearInterval(interval);
-           }
-         } catch (e) {}
-      }, 5000);
-    }
-    return () => clearInterval(interval);
+    void refreshVerificationStatus();
   }, [verificationRequested, isVerified, uid]);
 
   const stopSpace = (e: React.KeyboardEvent) => {

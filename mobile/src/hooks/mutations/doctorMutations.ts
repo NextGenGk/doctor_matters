@@ -28,7 +28,15 @@ export function useUpdateAppointmentStatus() {
   
   return useMutation({
     mutationFn: async ({ aid, status, uid, token }: { aid: string; status: string; uid: string; token: AuthToken }) => {
-      return await apiUpdateAppointmentStatus(API_BASE_URL, token, aid, status);
+      const res = await fetchWithAuth('/api/doctor/appointments', token, {
+        method: 'PATCH',
+        body: JSON.stringify({ aid, status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || data?.message || `Failed to update appointment (${res.status})`);
+      }
+      return data;
     },
     onMutate: async ({ aid, status, uid }: { aid: string; status: string; uid: string; token: AuthToken }) => {
       await queryClient.cancelQueries({ queryKey: ['doctorAppointments', uid] });

@@ -29,18 +29,21 @@ export async function GET(request: NextRequest, { params }: { params: { patientI
         }
 
         // Scoped to this doctor: a patient's care history with a different
-        // doctor is not this caller's to see.
+        // doctor is not this caller's to see. Resolve every patient row owned by
+        // the same account (uid) so history is not split across duplicate pids.
         const appointments = await sql`
             SELECT aid, scheduled_date, scheduled_time, mode, status, chief_complaint, duration_minutes
             FROM appointments
-            WHERE pid = ${patientId} AND did = ${auth.data.did}
+            WHERE pid IN (SELECT pid FROM patients WHERE uid = ${patient.uid})
+              AND did = ${auth.data.did}
             ORDER BY scheduled_date DESC
         `;
 
         const prescriptions = await sql`
             SELECT prescription_id, diagnosis, created_at, is_active
             FROM prescriptions
-            WHERE pid = ${patientId} AND did = ${auth.data.did}
+            WHERE pid IN (SELECT pid FROM patients WHERE uid = ${patient.uid})
+              AND did = ${auth.data.did}
             ORDER BY created_at DESC
         `;
 
