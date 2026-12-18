@@ -7,6 +7,7 @@ import { TranslatedText } from '@/components/TranslatedText';
 import { MarkdownText } from '@/components/MarkdownText';
 import { NameText } from '@/components/NameText';
 import { MiniCalendar } from '@/components/MiniCalendar';
+import { MobileOfflineQueuePanel } from '@/components/MobileOfflineQueuePanel';
 import { useDoctorIdentity, useDoctorAppointments, useDoctorProfile, useDoctorFinance, useDoctorNotifications } from '@/hooks/queries/doctorQueries';
 import { useUpdateAppointmentStatus, useChangeAppointmentMode } from '@/hooks/mutations/doctorMutations';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -41,9 +42,6 @@ export default function AppointmentsScreen() {
     React.useCallback(() => {
       if (uid) {
         queryClient.invalidateQueries({ queryKey: ['doctorAppointments'] });
-        queryClient.invalidateQueries({ queryKey: ['doctorProfile'] });
-        queryClient.invalidateQueries({ queryKey: ['doctorFinance'] });
-        queryClient.invalidateQueries({ queryKey: ['doctorNotifications'] });
       }
     }, [uid, queryClient])
   );
@@ -389,37 +387,50 @@ export default function AppointmentsScreen() {
 
         {!normalizedSearch && (
           <>
-            {/* Dashboard Banner matching Patient App with Patient Image */}
-            <TouchableOpacity
-              style={styles.bannerCard}
-              onPress={() => setActiveTab('today')}
-              activeOpacity={0.9}
-            >
-              <View style={styles.bannerGlow} />
-              <View style={styles.bannerLeftCol}>
-                <View style={styles.bannerBadge}>
-                  <View style={styles.bannerBadgeDot} />
-                  <Text style={styles.bannerBadgeText}>TODAY&apos;S CLINIC</Text>
+            {/* Doctor Banner with Embedded In-Clinic OPD Queue */}
+            <View style={styles.bannerWrapper}>
+              <TouchableOpacity
+                style={[styles.bannerCard, { marginBottom: 0, borderWidth: 0, shadowOpacity: 0, elevation: 0 }]}
+                onPress={() => setActiveTab('today')}
+                activeOpacity={0.9}
+              >
+                <View style={styles.bannerGlow} />
+                <View style={styles.bannerLeftCol}>
+                  <View style={styles.bannerBadge}>
+                    <View style={styles.bannerBadgeDot} />
+                    <Text style={styles.bannerBadgeText}>TODAY&apos;S CLINIC</Text>
+                  </View>
+                  <Text style={styles.bannerHeadline}>Patient Care{'\n'}&amp; OPD Queue</Text>
+                  <Text style={styles.bannerSubtext}>
+                    {aptsData.today.length} scheduled today • {aptsData.pending.length} pending
+                  </Text>
+                  <View style={styles.bannerCta}>
+                    <Text style={styles.bannerCtaText}>View Queue</Text>
+                    <ArrowRight size={14} color="#FFFFFF" style={{ marginLeft: 5 }} />
+                  </View>
                 </View>
-                <Text style={styles.bannerHeadline}>Patient Care{'\n'}&amp; OPD Queue</Text>
-                <Text style={styles.bannerSubtext}>
-                  {aptsData.today.length} scheduled today • {aptsData.pending.length} pending
-                </Text>
-                <View style={styles.bannerCta}>
-                  <Text style={styles.bannerCtaText}>View Queue</Text>
-                  <ArrowRight size={14} color="#FFFFFF" style={{ marginLeft: 5 }} />
-                </View>
-              </View>
 
-              <View style={styles.bannerRightCol}>
-                <View style={styles.bannerDoctorCircleBg} />
-                <Image
-                  source={require('../../../assets/images/indian_patient_banner.png')}
-                  style={styles.bannerDoctorPhoto}
-                  resizeMode="contain"
+                <View style={styles.bannerRightCol}>
+                  <View style={styles.bannerDoctorCircleBg} />
+                  <Image
+                    source={require('../../../assets/images/indian_patient_banner.png')}
+                    style={styles.bannerDoctorPhoto}
+                    resizeMode="contain"
+                  />
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.bannerOpdInner}>
+                <MobileOfflineQueuePanel
+                  embedded
+                  getToken={getToken}
+                  onQueueChanged={() => {
+                    void refetchApts();
+                    void refetchFinance();
+                  }}
                 />
               </View>
-            </TouchableOpacity>
+            </View>
 
             <View style={styles.overviewCard}>
               <View style={styles.overviewTopRow}>
@@ -992,6 +1003,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
   },
 
+  bannerWrapper: {
+    borderRadius: 24,
+    backgroundColor: '#EAF0FB',
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#DCE7F7',
+    overflow: 'hidden',
+    shadowColor: '#1E293B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  bannerOpdInner: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+  },
   bannerCard: {
     borderRadius: 24,
     backgroundColor: '#EAF0FB',

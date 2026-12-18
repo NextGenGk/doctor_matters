@@ -11,7 +11,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Image, Platform, StatusBar, Text, View, AppState } from 'react-native';
+import { ActivityIndicator, Platform, StatusBar, Text, View, AppState } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,8 @@ import { COLORS } from '@/constants/theme';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      staleTime: 30_000,
+      gcTime: 5 * 60_000,
       retry: (failureCount, error: any) => {
         // Do not retry 401, 403, or ROLE_MISMATCH errors
         if (error?.status === 401 || error?.status === 403 || error?.code === 'ROLE_MISMATCH') {
@@ -90,23 +92,6 @@ function GlobalStatusBar() {
   );
 }
 
-function BrandedLaunchScreen() {
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.primary }}>
-      <ExpoStatusBar style="light" />
-      {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
-      )}
-      <Image
-        source={require('../../assets/images/splash-icon.png')}
-        style={{ width: 160, height: 160, marginBottom: 20 }}
-        resizeMode="contain"
-      />
-      <ActivityIndicator size="large" color="#FFFFFF" />
-    </View>
-  );
-}
-
 function RootLayoutNav() {
   useEffect(() => {
     configureDoseNotifications().catch(() => {});
@@ -140,6 +125,25 @@ function RootLayoutNav() {
     });
   }, [router]);
 
+  // OTA: pick up published JS/asset updates on launch (no-op in dev / missing native module).
+  useEffect(() => {
+    if (__DEV__) return;
+    const applyOtaUpdate = async () => {
+      try {
+        const Updates = require('expo-updates') as typeof import('expo-updates');
+        if (!Updates.isEnabled) return;
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (e) {
+        console.log('[OTA] update check failed', e);
+      }
+    };
+    void applyOtaUpdate();
+  }, []);
+
   useEffect(() => {
     try {
       StatusBar.setBarStyle('light-content', true);
@@ -169,7 +173,11 @@ function RootLayoutNav() {
   }, [isSignedIn, isLoaded, segments]);
 
   if (!isLoaded) {
-    return <BrandedLaunchScreen />;
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0' }}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
   }
 
   return <Slot />;
@@ -185,12 +193,16 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync(COLORS.primary).catch(() => {});
+    SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
     SplashScreen.hideAsync().catch(() => {});
   }, []);
 
   if (!fontsLoaded && !fontError) {
-    return <BrandedLaunchScreen />;
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0' }}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
   }
 
   if (!publishableKey) {
@@ -216,7 +228,7 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: COLORS.primary }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#F2F1F0' }}>
       <SafeAreaProvider>
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>

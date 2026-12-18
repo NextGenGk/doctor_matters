@@ -57,7 +57,7 @@ export default function PrescriptionProgressScreen() {
   useEffect(() => {
     const interval = setInterval(() => {
       void refetch();
-    }, 5000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [refetch]);
 
