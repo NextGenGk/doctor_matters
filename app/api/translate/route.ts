@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash } from 'crypto';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { DoctorCacheKeys } from '@/lib/cache/keys';
 
 export async function POST(request: NextRequest) {
   try {
@@ -63,6 +66,7 @@ export async function POST(request: NextRequest) {
         throw new Error('Invalid translation type');
     }
 
+    await cacheSet(cacheKey, result, 14 * 24 * 60 * 60);
     return NextResponse.json({ success: true, result });
   } catch (error) {
     console.error('Translation API error:', error);

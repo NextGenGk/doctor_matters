@@ -264,7 +264,8 @@ export function useDoctorAppointments(uid: string | null, token: AuthToken, hasA
       return normalizeAppointments(data?.appointments ?? data?.data ?? data);
     },
     enabled: !!token && !!uid,
-    staleTime: 30_000,
+    staleTime: 5_000,
+    refetchInterval: hasActiveCall ? false : 10_000,
     refetchOnWindowFocus: true,
   });
 }

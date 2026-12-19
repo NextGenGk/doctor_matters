@@ -4,10 +4,16 @@
     "slug": "aurasutra-doctor",
     "version": "1.0.0",
     "orientation": "portrait",
-    "backgroundColor": "#5C85D9",
+    "backgroundColor": "#F2F1F0",
     "icon": "./assets/images/app-icon-square.png",
     "scheme": "aurasutradoctor",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/dd5a8f5f-5b66-4020-8850-9aa927903eb7"
+    },
     "androidNavigationBar": {
       "barStyle": "light-content",
       "backgroundColor": "#5C85D9"
@@ -28,10 +34,10 @@
       }
     },
     "android": {
-      "backgroundColor": "#5C85D9",
+      "backgroundColor": "#F2F1F0",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#03BE63",
+        "backgroundColor": "#04C068",
         "foregroundImage": "./assets/images/app-icon-foreground.png",
         "monochromeImage": "./assets/images/notification-icon.png"
       },

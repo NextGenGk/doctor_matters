@@ -1,12 +1,11 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { requireDoctorAccount } from '@/lib/authz';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { DoctorCacheKeys } from '@/lib/cache/keys';
 
 export const dynamic = 'force-dynamic';
 
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const CACHE_MAX_ENTRIES = 200;
-
-const cache = new Map<string, { expiresAt: number; results: any[] }>();
+const REDIS_GEOCODE_TTL_SEC = 7 * 24 * 60 * 60;
 
 export async function GET(request: NextRequest) {
     const auth = await requireDoctorAccount();
@@ -23,10 +22,10 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: 'Server misconfiguration: Mapbox token missing' }, { status: 500 });
         }
 
-        const cacheKey = q.toLowerCase();
-        const cached = cache.get(cacheKey);
-        if (cached && cached.expiresAt > Date.now()) {
-            return NextResponse.json({ results: cached.results });
+        const redisKey = DoctorCacheKeys.clinicGeocode(q);
+        const cached = await cacheGet<any[]>(redisKey);
+        if (cached !== null) {
+            return NextResponse.json({ results: cached });
         }
 
         const params = new URLSearchParams({
@@ -49,8 +48,7 @@ export async function GET(request: NextRequest) {
             label: feat.properties.full_address || feat.properties.place_formatted || feat.properties.name
         }));
 
-        if (cache.size >= CACHE_MAX_ENTRIES) cache.clear();
-        cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, results });
+        await cacheSet(redisKey, results, REDIS_GEOCODE_TTL_SEC);
 
         return NextResponse.json({ results });
     } catch (error) {
