@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+function getResendClient(): Resend | null {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  return apiKey ? new Resend(apiKey) : null;
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,6 +23,12 @@ export async function POST(req: NextRequest) {
     if (!name || !email || !message) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
+
+    const safeName = escapeHtml(name);
+    const safeEmail = escapeHtml(email);
+    const safeOrg = escapeHtml(organisation);
+    const safeRole = escapeHtml(role);
+    const safeMessage = escapeHtml(message).replace(/\n/g, '<br/>');
 
     const adminEmails = (process.env.ADMIN_EMAILS || '')
       .split(',')
@@ -23,8 +41,8 @@ export async function POST(req: NextRequest) {
 
     const subject =
       type === 'partner'
-        ? `🤝 New Partnership Inquiry — ${name}`
-        : `📩 New Contact Message — ${name}`;
+        ? `🤝 New Partnership Inquiry — ${String(name).replace(/[\r\n]+/g, ' ').slice(0, 80)}`
+        : `📩 New Contact Message — ${String(name).replace(/[\r\n]+/g, ' ').slice(0, 80)}`;
 
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; background: #f8faf9; padding: 32px; border-radius: 16px;">
@@ -38,11 +56,11 @@ export async function POST(req: NextRequest) {
 
         <div style="background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2f0e8;">
           <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-            <tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600; width: 120px;">Name</td><td style="padding: 8px 0; color: #111827; font-weight: 700;">${name}</td></tr>
-            <tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Email</td><td style="padding: 8px 0; color: #22854A; font-weight: 700;"><a href="mailto:${email}" style="color: #22854A;">${email}</a></td></tr>
-            ${organisation ? `<tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Organisation</td><td style="padding: 8px 0; color: #111827; font-weight: 700;">${organisation}</td></tr>` : ''}
-            ${role ? `<tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Role</td><td style="padding: 8px 0;"><span style="background: #e8f5ee; color: #22854A; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700;">${role}</span></td></tr>` : ''}
-            <tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600; vertical-align: top;">Message</td><td style="padding: 8px 0; color: #111827; line-height: 1.6;">${message.replace(/\n/g, '<br/>')}</td></tr>
+            <tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600; width: 120px;">Name</td><td style="padding: 8px 0; color: #111827; font-weight: 700;">${safeName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Email</td><td style="padding: 8px 0; color: #22854A; font-weight: 700;"><a href="mailto:${safeEmail}" style="color: #22854A;">${safeEmail}</a></td></tr>
+            ${organisation ? `<tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Organisation</td><td style="padding: 8px 0; color: #111827; font-weight: 700;">${safeOrg}</td></tr>` : ''}
+            ${role ? `<tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Role</td><td style="padding: 8px 0;"><span style="background: #e8f5ee; color: #22854A; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700;">${safeRole}</span></td></tr>` : ''}
+            <tr><td style="padding: 8px 0; color: #6b7280; font-weight: 600; vertical-align: top;">Message</td><td style="padding: 8px 0; color: #111827; line-height: 1.6;">${safeMessage}</td></tr>
           </table>
         </div>
 
@@ -51,6 +69,11 @@ export async function POST(req: NextRequest) {
         </p>
       </div>
     `;
+
+    const resend = getResendClient();
+    if (!resend) {
+      return NextResponse.json({ error: 'Email service is not configured' }, { status: 500 });
+    }
 
     await resend.emails.send({
       from: 'AuraSutra Vision <noreply@aurasutra.org>',

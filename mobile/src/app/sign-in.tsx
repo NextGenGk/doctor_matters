@@ -213,7 +213,7 @@ export default function SignInScreen() {
       style={styles.container}
       resizeMode="cover"
     >
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
         <KeyboardAvoidingView
@@ -375,7 +375,7 @@ export default function SignInScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.bottomLinkText}>
-                    Don't have an account?{' '}
+                    Don&apos;t have an account?{' '}
                     <Text style={styles.bottomLinkHighlight}>Sign up</Text>
                   </Text>
                 </TouchableOpacity>

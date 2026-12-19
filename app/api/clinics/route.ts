@@ -3,20 +3,25 @@ import sql from '@/lib/db';
 import { cacheGetOrSet } from '@/lib/cache';
 import { DoctorCacheKeys } from '@/lib/cache/keys';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 120;
 
 export async function GET() {
   try {
-    const clinics = await cacheGetOrSet(DoctorCacheKeys.clinics(), 600, async () => {
-      const rows = await sql`SELECT * FROM clinics ORDER BY clinic_name ASC`;
-      return rows || [];
-    });
+    const clinics = await sql`
+      SELECT clinic_id, clinic_name, address_line1, address_line2, city, state, country, postal_code, phone, email, website, is_verified
+      FROM clinics
+      ORDER BY clinic_name ASC
+      LIMIT 200
+    `;
 
     return NextResponse.json({
       success: true,
       clinics,
       timestamp: new Date().toISOString()
+    }, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600'
+      }
     });
   } catch (error: any) {
     console.error('Unexpected error:', error);

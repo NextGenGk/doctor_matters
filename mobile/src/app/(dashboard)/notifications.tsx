@@ -118,7 +118,7 @@ export default function NotificationsPage() {
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        <StatusBar barStyle="light-content" animated />
         {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
@@ -129,7 +129,7 @@ export default function NotificationsPage() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
 
       <View style={styles.navHeader}>

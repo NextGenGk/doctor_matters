@@ -8,6 +8,7 @@ import { fetchWithAuth } from '@/lib/fetchWithAuth';
 import { useDoctorIdentity } from '@/hooks/queries/doctorQueries';
 import { callTerminalMessage, useCall } from '@/components/CallProvider';
 import { callSoundService } from '@/lib/callSoundService';
+import { resolveLiveKitServerUrl } from '@/lib/livekitConfig';
 import { COLORS, FONTS } from '../../constants/theme';
 
 let LiveKitCall: any = null;
@@ -17,8 +18,7 @@ try {
   // The native module is absent in Expo Go; the screen shows a clear message.
 }
 
-const liveKitServerUrl =
-  process.env.EXPO_PUBLIC_LIVEKIT_URL || 'wss://dev-42vzlprn.livekit.cloud';
+const liveKitServerUrl = resolveLiveKitServerUrl(process.env.EXPO_PUBLIC_LIVEKIT_URL);
 const roomIdForAid = (aid: unknown) => ('appointment_' + String(aid ?? '')).trim().slice(0, 64);
 
 function formatDuration(totalSeconds: number) {
@@ -60,12 +60,12 @@ export default function DoctorVideoCallScreen() {
   }, [callActive]);
 
   useEffect(() => {
-    if (waiting && !callEnded && !fatalError) {
+    if (waiting && !callEnded && !fatalError && !urlMissing) {
       void callSoundService.startWaitingRing();
-    } else if (!waiting || callEnded) {
+    } else if (!waiting || callEnded || urlMissing) {
       void callSoundService.stopWaitingRing();
     }
-  }, [callEnded, fatalError, waiting]);
+  }, [callEnded, fatalError, urlMissing, waiting]);
 
   useEffect(() => {
     if (initialized && !currentSession && wasLiveRef.current && !callEnded) {
@@ -259,7 +259,7 @@ export default function DoctorVideoCallScreen() {
   if (!initialized || isIdentityLoading) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        <StatusBar barStyle="light-content" animated />
         {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
@@ -272,7 +272,7 @@ export default function DoctorVideoCallScreen() {
   if (!currentSession && !callEnded) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        <StatusBar barStyle="light-content" animated />
         {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.header}>
           <Text style={styles.title}>Live Consultation</Text>
@@ -303,11 +303,7 @@ export default function DoctorVideoCallScreen() {
 
   return (
     <SafeAreaView style={[styles.container, callEnded && styles.postCallContainer]} edges={['bottom', 'left', 'right']}>
-      <StatusBar 
-        barStyle="light-content" 
-        backgroundColor={COLORS.primary}
-        animated 
-      />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={[styles.header, callEnded && styles.postCallHeader]}>
         <View>
@@ -354,9 +350,12 @@ export default function DoctorVideoCallScreen() {
             <View style={styles.errorContainer}>
               <Text style={styles.errorTitle}>Video service not configured</Text>
               <Text style={styles.errorText}>
-                EXPO_PUBLIC_LIVEKIT_URL is missing from .env. Add the wss:// host from your LiveKit
-                Cloud project and restart the bundler.
+                EXPO_PUBLIC_LIVEKIT_URL is missing or invalid in this build. Configure a valid wss:// host from your LiveKit
+                project and rebuild.
               </Text>
+              <TouchableOpacity onPress={() => { void handleLeave(); }} style={styles.retryButton}>
+                <Text style={styles.retryButtonText}>Leave call</Text>
+              </TouchableOpacity>
             </View>
           ) : fatalError ? (
             <View style={styles.errorContainer}>

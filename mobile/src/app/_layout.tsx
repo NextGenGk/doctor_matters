@@ -71,7 +71,7 @@ function GlobalStatusBar() {
     <>
       <ExpoStatusBar style="light" />
       {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
+        <StatusBar barStyle="light-content" />
       )}
       {insets.top > 0 && (
         <View
@@ -89,6 +89,23 @@ function GlobalStatusBar() {
         />
       )}
     </>
+  );
+}
+
+function BrandedLaunchScreen() {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.primary }}>
+      <ExpoStatusBar style="light" />
+      {Platform.OS === 'android' && (
+        <StatusBar barStyle="light-content" />
+      )}
+      <Image
+        source={require('../../assets/images/splash-icon.png')}
+        style={{ width: 160, height: 160, marginBottom: 20 }}
+        resizeMode="contain"
+      />
+      <ActivityIndicator size="large" color="#FFFFFF" />
+    </View>
   );
 }
 
@@ -147,9 +164,6 @@ function RootLayoutNav() {
   useEffect(() => {
     try {
       StatusBar.setBarStyle('light-content', true);
-      if (Platform.OS === 'android') {
-        StatusBar.setBackgroundColor(COLORS.primary, true);
-      }
     } catch {
       // ignore if native status bar is unavailable
     }

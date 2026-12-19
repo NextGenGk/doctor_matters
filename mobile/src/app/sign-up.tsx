@@ -181,7 +181,7 @@ export default function SignUpScreen() {
       style={styles.container}
       resizeMode="cover"
     >
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
         <KeyboardAvoidingView
@@ -361,7 +361,7 @@ export default function SignUpScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.resendText}>
-                    Didn't receive any code?{' '}
+                    Didn&apos;t receive any code?{' '}
                     <Text style={styles.resendHighlight}>
                       {resending ? 'Sending...' : 'Resend Code'}
                     </Text>

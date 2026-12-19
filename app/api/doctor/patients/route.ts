@@ -35,10 +35,11 @@ export async function GET(request: Request) {
         const patientIds = appointmentRows.map(r => r.pid);
         const patientUids = appointmentRows.map(r => r.uid);
 
-        const [patients, prescriptionCounts, adherenceRecords] = await Promise.all([
+        const [patients, prescriptionCounts, adherenceTotals, recentAdherenceRows] = await Promise.all([
             sql`
                 SELECT p.pid, p.uid, p.date_of_birth, p.gender, p.blood_group, p.allergies, p.chronic_conditions,
-                       u.name, u.email, u.phone, u.profile_image_url
+                       u.name, u.email, u.phone,
+                       CASE WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL ELSE u.profile_image_url END AS profile_image_url
                 FROM patients p
                 JOIN users u ON p.uid = u.uid
                 WHERE p.pid = ANY(${patientIds}::uuid[])
@@ -51,18 +52,39 @@ export async function GET(request: Request) {
                 GROUP BY p.uid
             `,
             sql`
-                SELECT p.uid, ma.is_taken, ma.is_skipped, ma.scheduled_date, ma.scheduled_time
+                SELECT p.uid,
+                       COUNT(*)::int AS total_count,
+                       COUNT(*) FILTER (WHERE ma.is_taken)::int AS taken_count
                 FROM medication_adherence ma
                 JOIN patients p ON p.pid = ma.pid
                 WHERE p.uid = ANY(${patientUids}::uuid[])
+                GROUP BY p.uid
+            `,
+            sql`
+                SELECT uid, is_taken, is_skipped, scheduled_date, scheduled_time
+                FROM (
+                    SELECT p.uid, ma.is_taken, ma.is_skipped, ma.scheduled_date, ma.scheduled_time,
+                           ROW_NUMBER() OVER (PARTITION BY p.uid ORDER BY ma.scheduled_date DESC, ma.scheduled_time DESC) AS rn
+                    FROM medication_adherence ma
+                    JOIN patients p ON p.pid = ma.pid
+                    WHERE p.uid = ANY(${patientUids}::uuid[])
+                ) ranked
+                WHERE rn <= 7
+                ORDER BY scheduled_date ASC, scheduled_time ASC
             `,
         ]);
 
         const prescriptionByUid = new Map<string, number>(
             prescriptionCounts.map((r: any): [string, number] => [r.uid, Number(r.count) || 0])
         );
+        const totalsByUid = new Map<string, { total: number; taken: number }>(
+            adherenceTotals.map((r: any): [string, { total: number; taken: number }] => [
+                r.uid,
+                { total: Number(r.total_count) || 0, taken: Number(r.taken_count) || 0 },
+            ])
+        );
         const adherenceByUid = new Map<string, any[]>();
-        for (const row of adherenceRecords as any[]) {
+        for (const row of recentAdherenceRows as any[]) {
             const list = adherenceByUid.get(row.uid) || [];
             list.push(row);
             adherenceByUid.set(row.uid, list);
@@ -70,10 +92,10 @@ export async function GET(request: Request) {
 
         const enrichedPatients = patients.map((patient: any) => {
             const aptSummary = appointmentRows.find((r: any) => r.uid === patient.uid);
+            const summaryStats = totalsByUid.get(patient.uid);
             const records = adherenceByUid.get(patient.uid) || [];
-            const takenCount = records.filter(r => r.is_taken).length;
-            const adherenceRate = records.length > 0
-                ? Math.round((takenCount / records.length) * 100)
+            const adherenceRate = summaryStats && summaryStats.total > 0
+                ? Math.round((summaryStats.taken / summaryStats.total) * 100)
                 : 0;
 
             return {
@@ -84,7 +106,7 @@ export async function GET(request: Request) {
                 first_appointment_date: aptSummary?.first_appointment_date,
                 adherenceRate,
                 prescriptionCount: prescriptionByUid.get(patient.uid) || 0,
-                recentAdherence: records.slice(-7),
+                recentAdherence: records,
             };
         });
 

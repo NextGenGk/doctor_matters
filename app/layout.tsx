@@ -3,7 +3,6 @@ import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import { LanguageProvider } from '@/app/contexts/LanguageContext';
 import { cn } from "@/lib/utils";
-import Preloader from '@/app/components/Preloader';
 import { ClerkProvider } from '@clerk/nextjs';
 import { ReactQueryProvider } from '@/app/components/ReactQueryProvider';
 import CookieConsentBanner from '@/app/components/CookieConsentBanner';
@@ -98,7 +97,6 @@ export default function RootLayout({
         }}>
           <LanguageProvider>
             <ReactQueryProvider>
-              <Preloader />
               {children}
               <CookieConsentBanner />
             </ReactQueryProvider>

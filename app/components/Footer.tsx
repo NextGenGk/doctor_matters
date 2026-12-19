@@ -38,10 +38,10 @@ export default function Footer() {
           <h4 className="text-xs md:text-sm font-black tracking-widest text-white uppercase"><TranslatedText>Platform</TranslatedText></h4>
           <ul className="space-y-2.5 text-xs md:text-sm font-semibold">
             {[
-              { label: 'Platform Features', href: '#features' },
-              { label: 'Interactive Suite', href: '#suite' },
-              { label: 'Dr. Manas AI Guide', href: '#faq' },
-              { label: 'Security Standards', href: '#competitors' },
+              { label: 'AuraSutra Home', href: 'https://www.aurasutra.org/' },
+              { label: 'Download App', href: 'https://www.aurasutra.org/#download-app' },
+              { label: 'About Us', href: '/about' },
+              { label: 'Contact Support', href: '/contact' },
             ].map((item) => (
               <li key={item.label}>
                 <a href={item.href} className="text-blue-300 hover:text-white transition-colors">

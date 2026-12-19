@@ -102,42 +102,34 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       LIMIT ${limitNum} OFFSET ${offsetNum}
     `;
 
-    let totalDoctorEarned = 0;
-    let totalPending = 0;
-    let totalPlatformFees = 0;
-    let totalPayoutFees = 0;
-
-    // Fetch totals without pagination
-    const totals = await sql<{
-      transfer_status: string | null;
-      amount: number;
-      platform_fee_applied: number;
-      payout_fee_amount: number;
+    // Aggregate totals in SQL instead of downloading all completed consultations into JS
+    const [totalsRow] = await sql<{
+      paid_count: number;
+      pending_count: number;
+      total_doctor_earned: number;
+      total_pending: number;
+      total_platform_fees: number;
+      total_payout_fees: number;
     }[]>`
-      SELECT 
-        COALESCE(ft.transfer_status, 'pending') as transfer_status,
-        COALESCE(ft.final_net_amount, d.consultation_fee, 0)::NUMERIC(10,2) as amount,
-        COALESCE(ft.platform_fee_applied, 0)::NUMERIC(10,2) as platform_fee_applied,
-        COALESCE(ft.payout_fee_amount, 0)::NUMERIC(10,2) as payout_fee_amount
+      SELECT
+        COUNT(*)::int AS paid_count,
+        COUNT(*) FILTER (WHERE COALESCE(ft.transfer_status, 'pending') != 'success')::int AS pending_count,
+        COALESCE(SUM(COALESCE(ft.final_net_amount, d.consultation_fee, 0)) FILTER (WHERE COALESCE(ft.transfer_status, 'pending') = 'success'), 0)::NUMERIC(12,2) AS total_doctor_earned,
+        COALESCE(SUM(COALESCE(ft.final_net_amount, d.consultation_fee, 0)) FILTER (WHERE COALESCE(ft.transfer_status, 'pending') != 'success'), 0)::NUMERIC(12,2) AS total_pending,
+        COALESCE(SUM(COALESCE(ft.platform_fee_applied, 0)), 0)::NUMERIC(12,2) AS total_platform_fees,
+        COALESCE(SUM(COALESCE(ft.payout_fee_amount, 0)), 0)::NUMERIC(12,2) AS total_payout_fees
       FROM appointments a
       JOIN doctors d ON a.did = d.did
       LEFT JOIN finance_transactions ft ON ft.aid = a.aid AND ft.status = 'paid'
       WHERE a.did = ${did} AND a.status = 'completed'
     `;
 
-    totals.forEach(row => {
-      const amount = Number(row.amount);
-      if (row.transfer_status === 'success') {
-        totalDoctorEarned += amount;
-      } else {
-        totalPending += amount;
-      }
-      totalPlatformFees += Number(row.platform_fee_applied);
-      totalPayoutFees += Number(row.payout_fee_amount);
-    });
-
-    const pendingCount = totals.filter(t => t.transfer_status !== 'success').length;
-    const paidCount = totals.length;
+    const totalDoctorEarned = Number(totalsRow?.total_doctor_earned || 0);
+    const totalPending = Number(totalsRow?.total_pending || 0);
+    const totalPlatformFees = Number(totalsRow?.total_platform_fees || 0);
+    const totalPayoutFees = Number(totalsRow?.total_payout_fees || 0);
+    const pendingCount = Number(totalsRow?.pending_count || 0);
+    const paidCount = Number(totalsRow?.paid_count || 0);
 
     const transactions = allConsultations.map(row => {
       const amount = Number(row.amount);

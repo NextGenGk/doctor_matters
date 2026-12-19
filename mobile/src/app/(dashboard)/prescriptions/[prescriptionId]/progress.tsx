@@ -54,12 +54,7 @@ export default function PrescriptionProgressScreen() {
   const [medFilter, setMedFilter] = useState<string>('all');
   const [showAllDoses, setShowAllDoses] = useState(false);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      void refetch();
-    }, 15000);
-    return () => clearInterval(interval);
-  }, [refetch]);
+  // Relies on React Query focus/manual refetch instead of fixed 5s polling.
 
   if (isLoading) {
     return (

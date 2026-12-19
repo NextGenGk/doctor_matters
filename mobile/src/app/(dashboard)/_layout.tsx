@@ -16,7 +16,7 @@ export default function TabLayout() {
     <>
     <ExpoStatusBar style="light" />
     {Platform.OS === 'android' && (
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
+      <StatusBar barStyle="light-content" />
     )}
     <Tabs 
       screenOptions={{

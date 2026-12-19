@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Prepare email variables
-        const appDomain = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001';
+        const appDomain = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001';
 
         // No secret in the link. The admin signs in and the API checks
         // `users.role = 'admin'` server-side.

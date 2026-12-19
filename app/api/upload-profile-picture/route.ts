@@ -13,8 +13,8 @@ export async function POST(request: NextRequest) {
 
     try {
         const insforge = createClient({
-            baseUrl: process.env.INSFORGE_URL!,
-            anonKey: process.env.INSFORGE_SERVICE_KEY!,
+            baseUrl: (process.env.INSFORGE_URL || process.env.NEXT_PUBLIC_INSFORGE_URL || process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
+            anonKey: (process.env.INSFORGE_SERVICE_KEY || process.env.INSFORGE_ANON_KEY || process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
         });
 
         const formData = await request.formData();

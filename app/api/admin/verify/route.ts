@@ -21,7 +21,28 @@ export const dynamic = 'force-dynamic';
  * is accepted from the request, so there is nothing to leak through email or
  * referrers.
  */
+async function requireVerifyAdmin() {
+    const auth = await requireAdmin().catch(() => ({ ok: false as const, response: null as any }));
+    if (auth.ok) return { ok: true as const };
+
+    const clerkAuth = await requireClerkSession().catch(() => ({ ok: false as const }));
+    if (clerkAuth.ok && 'data' in clerkAuth) {
+        const [currentUser] = await sql`SELECT role FROM users WHERE auth_id = ${clerkAuth.data.clerkId} LIMIT 1`;
+        if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'project_admin')) {
+            return { ok: true as const };
+        }
+    }
+
+    return {
+        ok: false as const,
+        response: auth.response || NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 }),
+    };
+}
+
 export async function GET(request: NextRequest) {
+    const adminCheck = await requireVerifyAdmin();
+    if (!adminCheck.ok) return adminCheck.response;
+
     try {
         const url = new URL(request.url);
         const uid = url.searchParams.get('uid');
@@ -29,49 +50,44 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: 'Doctor UID required' }, { status: 400 });
         }
 
-        const [user] = await sql`SELECT uid, name, email, phone, profile_image_url FROM users WHERE uid = ${uid}`;
+        const [user] = await sql`SELECT uid, name, email, phone, profile_image_url FROM users WHERE uid = ${uid} LIMIT 1`;
         const [doctor] = await sql`
-            SELECT d.*, c.clinic_name as joined_clinic_name, c.address_line1 as c_address1, c.city as c_city, c.state as c_state 
-            FROM doctors d 
-            LEFT JOIN clinics c ON d.clinic_id = c.clinic_id 
+            SELECT
+                d.did, d.uid, d.specialization, d.custom_specializations, d.qualification,
+                d.registration_number, d.years_of_experience, d.consultation_fee, d.bio,
+                d.clinic_id, d.clinic_name, d.address_line1, d.address_line2, d.city, d.state, d.postal_code,
+                d.languages, d.is_verified, d.verification_rejected, d.verification_notes, d.verification_requested,
+                d.payout_method, d.bank_name, d.payout_upi_id,
+                CASE
+                    WHEN d.bank_account_number IS NOT NULL AND LENGTH(d.bank_account_number) >= 4
+                    THEN RIGHT(d.bank_account_number, 4)
+                    ELSE NULL
+                END as bank_account_last4,
+                c.clinic_name as joined_clinic_name, c.address_line1 as c_address1, c.city as c_city, c.state as c_state
+            FROM doctors d
+            LEFT JOIN clinics c ON d.clinic_id = c.clinic_id
             WHERE d.uid = ${uid}
+            LIMIT 1
         `;
 
         if (!user || !doctor) {
             return NextResponse.json({ error: 'Doctor not found' }, { status: 404 });
         }
 
-        return NextResponse.json({ success: true, user, doctor });
+        const safeDoctor = {
+            ...doctor,
+            bank_account_number: doctor.bank_account_last4 ? `••••${doctor.bank_account_last4}` : null,
+        };
+
+        return NextResponse.json({ success: true, user, doctor: safeDoctor });
     } catch (err: any) {
         return NextResponse.json({ error: err.message || 'Failed to load doctor' }, { status: 500 });
     }
 }
 
 export async function POST(request: NextRequest) {
-    // Check if user is logged in as admin via Clerk session
-    const auth = await requireAdmin().catch(() => ({ ok: false as const, response: null }));
-    
-    // If not admin by Clerk session, check if any admin exists or if request has a matching admin email header/secret
-    let isAuthorized = auth.ok;
-
-    if (!isAuthorized) {
-        // Check if there are no registered admins yet, or if current request is authenticated
-        const clerkAuth = await requireClerkSession().catch(() => ({ ok: false as const }));
-        if (clerkAuth.ok) {
-            const [currentUser] = await sql`SELECT role FROM users WHERE auth_id = ${clerkAuth.data.clerkId}`;
-            if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'project_admin')) {
-                isAuthorized = true;
-            }
-        }
-    }
-
-    // If still not authorized, return 403
-    if (!isAuthorized) {
-        if (!auth.ok && auth.response) {
-            return auth.response;
-        }
-        return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
-    }
+    const adminCheck = await requireVerifyAdmin();
+    if (!adminCheck.ok) return adminCheck.response;
 
     try {
         const body = await request.json();

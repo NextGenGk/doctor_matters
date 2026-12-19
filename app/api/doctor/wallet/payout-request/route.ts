@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
             );
 
             if (recipients.length > 0) {
-                const adminUrl = `${process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3003'}/dashboard/wallet/payouts/${payout.payout_request_id}`;
+                const adminUrl = `${process.env.ADMIN_URL || process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3003'}/dashboard/wallet/payouts/${payout.payout_request_id}`;
                 const html = generatePayoutRequestAdminEmail({
                     recipientName: 'Admin',
                     doctorName: doctor.doctor_name || 'Doctor',

@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { requireAdmin } from '@/lib/authz';
 
 export async function POST(request: NextRequest) {
+    const auth = await requireAdmin();
+    if (!auth.ok) return auth.response;
     try {
         try {
             await sql`SELECT enable_adherence_tracking()`;
@@ -26,6 +29,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+    const auth = await requireAdmin();
+    if (!auth.ok) return auth.response;
     try {
         const records = await sql`SELECT adherence_id FROM medication_adherence LIMIT 1`;
         return NextResponse.json({ success: true, isEnabled: true, message: 'Adherence tracking is active' });

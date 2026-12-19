@@ -1,4 +1,4 @@
-﻿import sql from '@/lib/db';
+import sql from '@/lib/db';
 import { isJoinableStatus } from '@/lib/authz';
 import {
     createNotificationOnce,
@@ -169,7 +169,7 @@ export function toSessionView(
     };
 }
 
-const CONTEXT_SELECT = sql`
+const getContextSelect = () => sql`
     SELECT
         a.aid,
         a.pid,
@@ -198,7 +198,7 @@ const CONTEXT_SELECT = sql`
 export async function loadCallContext(aid: string): Promise<CallContext | null> {
     if (!/^[0-9a-f-]{36}$/i.test(aid)) return null;
     const [context] = await sql`
-        ${CONTEXT_SELECT}
+        ${getContextSelect()}
         WHERE a.aid = ${aid}
         LIMIT 1
     `;
@@ -207,7 +207,7 @@ export async function loadCallContext(aid: string): Promise<CallContext | null> 
 
 async function loadCallContextForUpdate(tx: any, aid: string): Promise<CallContext | null> {
     const [context] = await tx`
-        ${CONTEXT_SELECT}
+        ${getContextSelect()}
         WHERE a.aid = ${aid}
         FOR UPDATE OF a
     `;

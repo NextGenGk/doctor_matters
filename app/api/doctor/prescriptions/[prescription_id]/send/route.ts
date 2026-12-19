@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import sql from '@/lib/db';
+import sql, { refreshAdherenceSummaryIfDirty } from '@/lib/db';
 import { requireDoctor, requireOwnPrescription } from '@/lib/authz';
 import { notifyOnce, PATIENT_PUSH_CHANNEL } from '@/lib/shared/notifications/inApp';
 
@@ -72,43 +72,6 @@ async function notifyPatientPrescription(
     }
 }
 
-// Mirror the DB trigger's frequency-to-times mapping
-function parseFrequencyTimes(frequency: string): string[] {
-    const f = (frequency || '').toLowerCase().trim();
-    if (f.includes('twice') || f.includes('2 times') || f.includes('two times') ||
-        f.includes('morning') && f.includes('night') || f.includes('morning') && f.includes('evening')) {
-        return ['09:00', '21:00'];
-    }
-    if (f.includes('thrice') || f.includes('3 times') || f.includes('three times') ||
-        f.includes('morning') && f.includes('afternoon') && f.includes('night') ||
-        f.includes('morning') && f.includes('afternoon') && f.includes('evening')) {
-        return ['09:00', '14:00', '21:00'];
-    }
-    if (f.includes('4 times') || f.includes('four times')) {
-        return ['08:00', '12:00', '16:00', '20:00'];
-    }
-    if (f.includes('bedtime') || (f.includes('night') && !f.includes('morning'))) {
-        return ['22:00'];
-    }
-    if (f.includes('afternoon') || f.includes('lunch')) {
-        return ['14:00'];
-    }
-    if (f.includes('morning') || f.includes('breakfast')) {
-        return ['08:00'];
-    }
-    return ['09:00']; // default: once daily
-}
-
-function parseDurationDays(duration: string): number {
-    const d = (duration || '').toLowerCase().trim();
-    const num = parseInt(d) || 0;
-    if (d.includes('month')) return (num || 1) * 30;
-    if (d.includes('week')) return (num || 1) * 7;
-    if (d.includes('day')) return num || 7;
-    if (num > 0) return num;
-    return 7; // default
-}
-
 export async function POST(request: NextRequest, { params }: { params: { prescription_id: string } }) {
     const auth = await requireDoctor();
     if (!auth.ok) return auth.response;
@@ -172,45 +135,21 @@ export async function POST(request: NextRequest, { params }: { params: { prescri
             return NextResponse.json({ success: false, error: 'Prescription not found' }, { status: 404 });
         }
 
-        // Auto-generate adherence records now that the prescription is sent
+        // Adherence records are generated atomically by DB trigger `trigger_auto_create_adherence`.
+        // Query the resulting count instead of duplicating adherence generation in the API.
         const pid = data.pid;
         const medicines = Array.isArray(data.medicines)
             ? data.medicines
             : JSON.parse(data.medicines || '[]');
+        const [{ cnt: insertedCount = 0 } = {}] = await sql`
+            SELECT COUNT(*)::int AS cnt
+            FROM medication_adherence
+            WHERE prescription_id = ${prescription_id}
+        `;
 
-        const now = new Date();
-        let insertedCount = 0;
+        console.log(`[Send] Prescription ${prescription_id} sent. Trigger generated ${insertedCount} adherence records.`);
 
-        for (const med of medicines) {
-            const times = parseFrequencyTimes(med.frequency || '');
-            const days = parseDurationDays(med.duration || '');
-
-            for (let i = 0; i < days; i++) {
-                const d = new Date(now);
-                d.setDate(d.getDate() + i);
-                const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-                for (const time of times) {
-                    await sql`
-                        INSERT INTO medication_adherence
-                            (pid, prescription_id, medicine_name, scheduled_date, scheduled_time, is_taken, is_skipped)
-                        VALUES
-                            (${pid}, ${prescription_id}, ${med.name}, ${dateStr}, ${time}, false, false)
-                        ON CONFLICT (prescription_id, medicine_name, scheduled_date, scheduled_time) DO NOTHING
-                    `;
-                    insertedCount++;
-                }
-            }
-        }
-
-        // Refresh materialized view for stats
-        try {
-            await sql`REFRESH MATERIALIZED VIEW CONCURRENTLY adherence_progress_summary`;
-        } catch {
-            try { await sql`REFRESH MATERIALIZED VIEW adherence_progress_summary`; } catch { /* ignore */ }
-        }
-
-        console.log(`[Send] Prescription ${prescription_id} sent. Generated ${insertedCount} adherence records.`);
+        await refreshAdherenceSummaryIfDirty('doctor:prescriptions:send');
 
         // Fire only now: the prescription just became visible to the patient.
         await notifyPatientPrescription(
