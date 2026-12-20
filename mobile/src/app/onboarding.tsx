@@ -31,10 +31,10 @@ export default function OnboardingScreen() {
           onPress={() => router.push('/sign-in')}
         >
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={styles.buttonText}>Get started</Text>
+            <Text style={styles.buttonText}>Get Started</Text>
           </View>
           <View style={styles.iconCircle}>
-            <ArrowRight size={20} color="#000" />
+            <ArrowRight size={20} color="#3B66C4" />
           </View>
         </TouchableOpacity>
       </View>
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1.5,
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
     marginTop: -32,
     paddingHorizontal: 20,
     paddingTop: 36,
@@ -80,13 +80,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#0f172a',
+    color: '#030315',
     marginBottom: 16,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
-    color: '#64748b',
+    color: '#6B7280',
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: 40,
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#d9f99d',
+    backgroundColor: '#DBEAFE',
     alignItems: 'center',
     justifyContent: 'center',
   }

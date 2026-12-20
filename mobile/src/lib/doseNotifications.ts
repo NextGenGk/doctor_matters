@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { ensurePushChannel } from './notificationChannels';
+import { ensurePushChannel, isExpoGo } from './notificationChannels';
 
 // Local, on-device reminders for medication doses. Scheduling is a rolling
 // window (not the whole prescription) because iOS caps scheduled local
@@ -53,13 +53,13 @@ export async function configureDoseNotifications() {
     }),
   });
 
-  if (Platform.OS === 'android') {
+  if (Platform.OS === 'android' && !isExpoGo) {
     try {
       await n.setNotificationChannelAsync(CHANNEL_ID, {
         name: 'Medication Reminders',
         importance: n.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#048256',
+        lightColor: '#5C85D9',
         enableVibrate: true,
         showBadge: true,
         enableLights: true,
@@ -83,12 +83,12 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   if (!n) return false;
 
   try {
-    if (Platform.OS === 'android') {
+    if (Platform.OS === 'android' && !isExpoGo) {
       await n.setNotificationChannelAsync(CHANNEL_ID, {
         name: 'Medication Reminders',
         importance: n.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#048256',
+        lightColor: '#5C85D9',
         enableVibrate: true,
         showBadge: true,
         enableLights: true,
@@ -192,12 +192,13 @@ export async function syncDoseNotifications(records: DoseRecord[]): Promise<void
           body: `Time for ${record.medicine_name}${dosage}`,
           sound: true,
           priority: n.AndroidNotificationPriority.HIGH,
+          color: '#208AEF',
           data: { url: DOSE_TAP_URL, adherenceId: record.adherence_id },
         },
         trigger: {
           type: n.SchedulableTriggerInputTypes.DATE,
           date,
-          channelId: CHANNEL_ID,
+          ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
         },
       });
     }

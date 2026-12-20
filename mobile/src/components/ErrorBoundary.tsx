@@ -71,7 +71,7 @@ export class ErrorBoundary extends Component<Props, State> {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F2F1F0',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 4,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: '#F3F4F6',
   },
   iconCircle: {
     width: 72,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.regular,
     fontWeight: '400',
-    color: '#64748B',
+    color: '#6B7280',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,

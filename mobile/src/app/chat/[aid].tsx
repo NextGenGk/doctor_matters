@@ -14,6 +14,7 @@ import {
   Modal,
   TouchableWithoutFeedback,
   Alert,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
@@ -38,8 +39,8 @@ import { useDoctorIdentity, useDoctorProfile } from '@/hooks/queries/doctorQueri
 import { COLORS, FONTS } from '@/constants/theme';
 import { useCall } from '@/components/CallProvider';
 
-const BRAND_GREEN = '#048256';
-const BRAND_GREEN_LIGHT = '#EDF7E3';
+const BRAND_BLUE = '#5C85D9';
+const BRAND_BLUE_LIGHT = '#EEF3FB';
 
 const QUICK_TAGS = [
   'Hello! I am reviewing your chart now',
@@ -223,10 +224,6 @@ export default function DoctorAppointmentChatScreen() {
 
   useEffect(() => {
     void fetchMessages(true);
-    pollTimerRef.current = setInterval(() => {
-      void fetchMessages(false);
-    }, 3000);
-
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
       queryClient.invalidateQueries({ queryKey: ['doctorAppointments'] });
@@ -410,7 +407,9 @@ export default function DoctorAppointmentChatScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor={BRAND_BLUE} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: BRAND_BLUE }} />}
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header with Patient Profile, Name, Status and Call Action */}
@@ -421,13 +420,13 @@ export default function DoctorAppointmentChatScreen() {
             <Image source={{ uri: patientPhoto }} style={styles.headerAvatar} />
           ) : (
             <View style={styles.patientAvatarPlaceholder}>
-              <User size={22} color={BRAND_GREEN} />
+              <User size={22} color={BRAND_BLUE} />
             </View>
           )}
           <View
             style={[
               styles.avatarStatusBadge,
-              { backgroundColor: canChat ? '#10B981' : '#F59E0B' },
+              { backgroundColor: canChat ? '#5C85D9' : '#F59E0B' },
             ]}
           />
         </View>
@@ -483,7 +482,7 @@ export default function DoctorAppointmentChatScreen() {
       >
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={BRAND_GREEN} />
+            <ActivityIndicator size="large" color={BRAND_BLUE} />
             <Text style={styles.loadingText}>Connecting to patient chat...</Text>
           </View>
         ) : (
@@ -500,7 +499,7 @@ export default function DoctorAppointmentChatScreen() {
               ListEmptyComponent={
                 <View style={styles.emptyState}>
                   <View style={styles.emptyIconCircle}>
-                    <MessageSquare size={28} color={BRAND_GREEN} />
+                    <MessageSquare size={28} color={BRAND_BLUE} />
                   </View>
                   <Text style={styles.emptyTitle}>Direct Patient Chat</Text>
                   <Text style={styles.emptySubtitle}>
@@ -581,7 +580,7 @@ export default function DoctorAppointmentChatScreen() {
         <TouchableWithoutFeedback onPress={() => setIsCallSheetVisible(false)}>
           <View style={styles.modalBackdrop}>
             <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
-              <View style={styles.rapidoSheetContainer}>
+              <View style={[styles.rapidoSheetContainer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
                 {/* Drag Handle Bar */}
                 <View style={styles.rapidoGrabHandle} />
 
@@ -600,7 +599,7 @@ export default function DoctorAppointmentChatScreen() {
                           styles.rapidoModeBadge,
                           {
                             backgroundColor:
-                              currentMode === 'online' ? '#ECFDF5' : '#EFF6FF',
+                              currentMode === 'online' ? '#EEF3FB' : '#F3F4F6',
                           },
                         ]}
                       >
@@ -609,7 +608,7 @@ export default function DoctorAppointmentChatScreen() {
                             styles.rapidoModeDot,
                             {
                               backgroundColor:
-                                currentMode === 'online' ? '#10B981' : '#3B82F6',
+                                currentMode === 'online' ? '#5C85D9' : '#94A3B8',
                             },
                           ]}
                         />
@@ -618,7 +617,7 @@ export default function DoctorAppointmentChatScreen() {
                             styles.rapidoModeText,
                             {
                               color:
-                                currentMode === 'online' ? '#047857' : '#1D4ED8',
+                                currentMode === 'online' ? '#3B66C4' : '#6B7280',
                             },
                           ]}
                         >
@@ -641,10 +640,10 @@ export default function DoctorAppointmentChatScreen() {
                       <View
                         style={[
                           styles.rapidoOptionIconCircle,
-                          { backgroundColor: '#EDF7E3' },
+                          { backgroundColor: '#EEF3FB' },
                         ]}
                       >
-                        <Video size={20} color={BRAND_GREEN} />
+                        <Video size={20} color={BRAND_BLUE} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.rapidoOptionTitle}>
@@ -701,7 +700,7 @@ export default function DoctorAppointmentChatScreen() {
                   /* Mode Request Step (Enforces Patient Confirmation) */
                   <View style={styles.confirmationStepContainer}>
                     <View style={styles.confirmationIconCircle}>
-                      <ShieldCheck size={32} color={BRAND_GREEN} />
+                      <ShieldCheck size={32} color={BRAND_BLUE} />
                     </View>
                     <Text style={styles.confirmationHeading}>
                       Change Consultation Mode
@@ -712,7 +711,7 @@ export default function DoctorAppointmentChatScreen() {
                         {currentMode === 'online' ? 'Online Video' : 'In-Clinic'}
                       </Text>{' '}
                       to{' '}
-                      <Text style={{ fontFamily: FONTS.bold, color: BRAND_GREEN }}>
+                      <Text style={{ fontFamily: FONTS.bold, color: BRAND_BLUE }}>
                         {modeTarget === 'online' ? 'Online Video' : 'In-Clinic (Offline)'}
                       </Text>
                       ?
@@ -761,7 +760,7 @@ export default function DoctorAppointmentChatScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COLORS.background,
   },
   header: {
     flexDirection: 'row',
@@ -770,7 +769,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: '#E5E7EB',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -785,22 +784,22 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: BRAND_GREEN_LIGHT,
+    backgroundColor: BRAND_BLUE_LIGHT,
   },
   patientAvatarPlaceholder: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: BRAND_GREEN_LIGHT,
+    backgroundColor: BRAND_BLUE_LIGHT,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#C6E8D2',
+    borderColor: '#DBEAFE',
   },
   avatarInitials: {
     fontSize: 14,
     fontFamily: FONTS.bold,
-    color: BRAND_GREEN,
+    color: BRAND_BLUE,
     fontWeight: '700',
   },
   avatarStatusBadge: {
@@ -830,12 +829,12 @@ const styles = StyleSheet.create({
   onlineStatusText: {
     fontSize: 12,
     fontFamily: FONTS.medium,
-    color: '#64748B',
+    color: '#6B7280',
   },
   callActionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND_GREEN,
+    backgroundColor: BRAND_BLUE,
     paddingHorizontal: 14,
     borderRadius: 8,
     height: 36,
@@ -869,7 +868,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     fontSize: 13,
-    color: '#64748B',
+    color: '#6B7280',
     fontFamily: FONTS.regular,
   },
   listContent: {
@@ -888,7 +887,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: BRAND_GREEN_LIGHT,
+    backgroundColor: BRAND_BLUE_LIGHT,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -902,7 +901,7 @@ const styles = StyleSheet.create({
   emptySubtitle: {
     fontSize: 13,
     fontFamily: FONTS.regular,
-    color: '#64748B',
+    color: '#6B7280',
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 18,
@@ -930,19 +929,19 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   bubbleDoctor: {
-    backgroundColor: BRAND_GREEN,
+    backgroundColor: BRAND_BLUE,
     borderBottomRightRadius: 4,
   },
   bubblePatient: {
     backgroundColor: '#FFFFFF',
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
   },
   patientSenderTitle: {
     fontSize: 12.5,
     fontFamily: FONTS.bold,
-    color: BRAND_GREEN,
+    color: BRAND_BLUE,
     marginBottom: 4,
   },
   bubbleText: {
@@ -970,11 +969,11 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.75)',
   },
   bubbleTimePatient: {
-    color: '#64748B',
+    color: '#6B7280',
   },
   quickTagsContainer: {
     paddingVertical: 8,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COLORS.background,
   },
   quickTag: {
     backgroundColor: '#FFFFFF',
@@ -996,13 +995,13 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#E5E7EB',
   },
   textInput: {
     flex: 1,
     minHeight: 40,
     maxHeight: 100,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -1015,7 +1014,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: BRAND_GREEN,
+    backgroundColor: BRAND_BLUE,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1034,7 +1033,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#E5E7EB',
   },
   // Rapido Bottom Sheet Styles
   modalBackdrop: {
@@ -1059,7 +1058,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#E5E7EB',
     alignSelf: 'center',
     marginBottom: 16,
   },
@@ -1072,12 +1071,12 @@ const styles = StyleSheet.create({
   rapidoSheetTitle: {
     fontSize: 18,
     fontFamily: FONTS.bold,
-    color: '#0F172A',
+    color: '#030315',
   },
   rapidoSheetSubtitle: {
     fontSize: 13,
     fontFamily: FONTS.medium,
-    color: '#64748B',
+    color: '#6B7280',
     marginTop: 2,
   },
   rapidoModeBadge: {
@@ -1100,9 +1099,9 @@ const styles = StyleSheet.create({
   rapidoOptionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
@@ -1118,16 +1117,16 @@ const styles = StyleSheet.create({
   rapidoOptionTitle: {
     fontSize: 15,
     fontFamily: FONTS.bold,
-    color: '#0F172A',
+    color: '#030315',
     marginBottom: 2,
   },
   rapidoOptionSubtitle: {
     fontSize: 12,
     fontFamily: FONTS.regular,
-    color: '#64748B',
+    color: '#6B7280',
   },
   rapidoCancelButton: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: 'center',
@@ -1136,7 +1135,7 @@ const styles = StyleSheet.create({
   rapidoCancelButtonText: {
     fontSize: 15,
     fontFamily: FONTS.bold,
-    color: '#475569',
+    color: '#6B7280',
   },
   confirmationStepContainer: {
     alignItems: 'center',
@@ -1146,7 +1145,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: BRAND_GREEN_LIGHT,
+    backgroundColor: BRAND_BLUE_LIGHT,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -1154,13 +1153,13 @@ const styles = StyleSheet.create({
   confirmationHeading: {
     fontSize: 18,
     fontFamily: FONTS.bold,
-    color: '#0F172A',
+    color: '#030315',
     marginBottom: 6,
   },
   confirmationPrompt: {
     fontSize: 14,
     fontFamily: FONTS.regular,
-    color: '#475569',
+    color: '#6B7280',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 16,
@@ -1184,7 +1183,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   confirmActionButton: {
-    backgroundColor: BRAND_GREEN,
+    backgroundColor: BRAND_BLUE,
     borderRadius: 16,
     paddingVertical: 14,
     width: '100%',
@@ -1197,14 +1196,14 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
   },
   keepModeButton: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
     borderRadius: 16,
     paddingVertical: 12,
     width: '100%',
     alignItems: 'center',
   },
   keepModeButtonText: {
-    color: '#64748B',
+    color: '#6B7280',
     fontSize: 14,
     fontFamily: FONTS.medium,
   },

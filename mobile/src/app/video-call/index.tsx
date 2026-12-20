@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@clerk/expo';
-import { CheckCircle2, FileText, PhoneOff, X, Check, VideoOff, Volume2 } from 'lucide-react-native';
+import { FileText, PhoneOff, X, Check, Volume2 } from 'lucide-react-native';
 import { fetchWithAuth } from '@/lib/fetchWithAuth';
 import { useDoctorIdentity } from '@/hooks/queries/doctorQueries';
 import { callTerminalMessage, useCall } from '@/components/CallProvider';
@@ -29,6 +29,7 @@ function formatDuration(totalSeconds: number) {
 
 export default function DoctorVideoCallScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { aid, pid } = useLocalSearchParams<{ aid?: string; pid?: string }>();
   const { getToken } = useAuth();
   const { data: identity, isLoading: isIdentityLoading } = useDoctorIdentity(getToken);
@@ -203,7 +204,7 @@ export default function DoctorVideoCallScreen() {
     <View style={styles.postCallPanel}>
       <View style={styles.postCallIconContainer}>
         <View style={styles.postCallIconCircle}>
-          <Check size={32} color="#15803D" strokeWidth={2.8} />
+          <Check size={32} color="#3B66C4" strokeWidth={2.8} />
         </View>
       </View>
 
@@ -257,8 +258,9 @@ export default function DoctorVideoCallScreen() {
 
   if (!initialized || isIdentityLoading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" animated />
+      <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Loading consultation...</Text>
@@ -269,8 +271,9 @@ export default function DoctorVideoCallScreen() {
 
   if (!currentSession && !callEnded) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" animated />
+      <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.header}>
           <Text style={styles.title}>Live Consultation</Text>
           <TouchableOpacity onPress={goBackOnce} style={styles.closeButton}>
@@ -299,12 +302,13 @@ export default function DoctorVideoCallScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, callEnded && styles.postCallContainer]}>
+    <SafeAreaView style={[styles.container, callEnded && styles.postCallContainer]} edges={['bottom', 'left', 'right']}>
       <StatusBar 
-        barStyle="dark-content" 
-        backgroundColor={callEnded ? '#F0FDF4' : '#FFFFFF'} 
+        barStyle="light-content" 
+        backgroundColor={COLORS.primary}
         animated 
       />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={[styles.header, callEnded && styles.postCallHeader]}>
         <View>
           <Text style={styles.title}>{callEnded ? 'Consultation Ended' : waiting ? 'Calling Patient' : 'Live Consultation'}</Text>
@@ -367,7 +371,7 @@ export default function DoctorVideoCallScreen() {
               <ActivityIndicator size="large" color={COLORS.primary} />
               <View style={styles.waitingBadge}>
                 <Volume2 size={16} color={COLORS.primary} />
-                <Text style={styles.waitingBadgeText}>Ringing patient's phone...</Text>
+                <Text style={styles.waitingBadgeText}>Ringing patient&apos;s phone...</Text>
               </View>
               <Text style={styles.loadingText}>Waiting for the patient to answer...</Text>
             </View>
@@ -410,8 +414,8 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.lightGray,
   },
   postCallHeader: {
-    backgroundColor: '#F0FDF4',
-    borderBottomColor: '#DCFCE7',
+    backgroundColor: '#EEF3FB',
+    borderBottomColor: '#DBEAFE',
   },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { color: COLORS.text, fontSize: 17, fontFamily: FONTS.bold, fontWeight: '700' },
@@ -488,14 +492,14 @@ const styles = StyleSheet.create({
   },
   retryButtonText: { color: COLORS.white, fontFamily: FONTS.medium, fontWeight: '500', fontSize: 16 },
   postCallContainer: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#EEF3FB',
   },
   postCallPanel: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#EEF3FB',
   },
   postCallIconContainer: {
     marginBottom: 20,
@@ -504,9 +508,9 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#DBEAFE',
     borderWidth: 1.5,
-    borderColor: '#BBF7D0',
+    borderColor: '#DBEAFE',
     alignItems: 'center',
     justifyContent: 'center',
   },

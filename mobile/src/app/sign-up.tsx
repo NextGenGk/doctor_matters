@@ -13,18 +13,21 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  StatusBar,
 } from 'react-native';
 import { useSignUp, useAuth, useClerk } from '@clerk/expo';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { COLORS, FONTS } from '../constants/theme';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { AuthBadge } from '../components/AuthBadge';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TermsAgreementCheckbox } from '../components/TermsAgreementCheckbox';
 import { OtpInput } from '../components/OtpInput';
 
 export default function SignUpScreen() {
+  const insets = useSafeAreaInsets();
   const { isLoaded, getToken } = useAuth();
   const { signUp } = useSignUp();
   const clerk = useClerk();
@@ -36,6 +39,7 @@ export default function SignUpScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [code, setCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -60,6 +64,10 @@ export default function SignUpScreen() {
     }
     if (password.length < 8) {
       setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setError('Please agree to the Terms & Conditions and Privacy Policy to continue.');
       return;
     }
 
@@ -173,7 +181,9 @@ export default function SignUpScreen() {
       style={styles.container}
       resizeMode="cover"
     >
-      <SafeAreaView style={{ flex: 1 }}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
+      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={{ flex: 1 }}
@@ -254,6 +264,15 @@ export default function SignUpScreen() {
                   </TouchableOpacity>
                 </View>
 
+                <TermsAgreementCheckbox
+                  checked={acceptedTerms}
+                  onToggle={() => {
+                    setAcceptedTerms((v) => !v);
+                    if (error) setError('');
+                  }}
+                  error={!acceptedTerms && !!error}
+                />
+
                 {/* Primary CTA Button (Blue) */}
                 <TouchableOpacity
                   style={[styles.primaryButton, loading && { opacity: 0.7 }]}
@@ -279,6 +298,7 @@ export default function SignUpScreen() {
                 <GoogleSignInButton
                   label="Continue with Google"
                   scheme="aurasutradoctor"
+                  disabled={!acceptedTerms}
                   onSuccess={handleGoogleSuccess}
                   onError={(err) => {
                     const msg = err?.errors?.[0]?.message || 'Google sign up was cancelled or failed';
@@ -392,7 +412,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontFamily: FONTS.bold,
-    color: '#111827',
+    color: '#030315',
     textAlign: 'center',
     marginBottom: 6,
   },
@@ -432,7 +452,7 @@ const styles = StyleSheet.create({
     height: '100%',
     fontSize: 15,
     fontFamily: FONTS.regular,
-    color: '#111827',
+    color: '#030315',
   },
   eyeIcon: {
     paddingLeft: 10,
@@ -508,6 +528,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontWeight: '800',
     fontSize: 13.5,
-    color: '#2563EB',
+    color: '#3B66C4',
   },
 });

@@ -1,16 +1,19 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, StatusBar } from 'react-native';
 import { AlertCircle, Home, RefreshCw } from 'lucide-react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { COLORS, FONTS } from '@/constants/theme';
 import { TranslatedText } from '@/components/TranslatedText';
 
 export default function ErrorPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.content}>
         <View style={styles.iconCircle}>
           <AlertCircle size={44} color="#EF4444" />
@@ -57,7 +60,7 @@ export default function ErrorPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F2F1F0',
   },
   content: {
     flex: 1,
@@ -81,7 +84,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -89,7 +92,7 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontFamily: FONTS.regular,
     fontWeight: '400',
-    color: '#64748B',
+    color: '#6B7280',
     textAlign: 'center',
     lineHeight: 22,
     maxWidth: 320,
@@ -129,10 +132,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
   },
   homeButtonText: {
-    color: '#0F172A',
+    color: '#030315',
     fontFamily: FONTS.semiBold,
     fontWeight: '600',
     fontSize: 15,

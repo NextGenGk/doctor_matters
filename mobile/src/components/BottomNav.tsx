@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
-import { Home, Users, Calendar, Pill, Banknote } from 'lucide-react-native';
+import { Home, Users, Calendar, Pill, Wallet } from 'lucide-react-native';
 import { COLORS, FONTS } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -72,7 +72,7 @@ export default function BottomNav() {
 
         {/* 5. Finance */}
         <TouchableOpacity style={styles.navItem} onPress={() => navigateTo('/finance')}>
-          <Banknote size={24} color={pathname.startsWith('/finance') ? COLORS.primary : COLORS.gray} />
+          <Wallet size={24} color={pathname.startsWith('/finance') ? COLORS.primary : COLORS.gray} />
           <Text style={[styles.navText, pathname.startsWith('/finance') && styles.activeText]}>Finance</Text>
         </TouchableOpacity>
       </View>
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     backgroundColor: COLORS.white, 
     borderWidth: 2,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,

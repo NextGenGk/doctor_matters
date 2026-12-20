@@ -165,7 +165,7 @@ ${systemDirective}${workingImpression}
 OUTPUT ONLY THIS EXACT JSON STRUCTURE WITH NO OTHER TEXT:
 {"diagnosis":"text","symptoms":["s1"],"medicines":[{"name":"n","dosage":"d","frequency":"f","duration":"7 days","notes":"n"}],"instructions":"markdown","dietAdvice":"markdown","followUpDays":7,"safetyNotes":"text"}
 
-RULES: Use double quotes only. No trailing commas. Escape internal quotes with backslash. No text before or after JSON. duration must be simple text like "7 days".`;
+RULES: Use double quotes only. No trailing commas. Escape internal quotes with backslash. No text before or after JSON. duration must be simple text like "7 days". Do not prefix instructions with a "General Instructions:" heading.`;
 
     // Gemini is primary; Groq takes over when Gemini errors out (quota, network,
     // malformed JSON) so a single flaky provider cannot take the feature down.
@@ -250,9 +250,13 @@ function parsePrescriptionResponse(text: string) {
     const followUpDate = new Date();
     followUpDate.setDate(followUpDate.getDate() + (prescription.followUpDays || 7));
 
+    const cleanedInstructions = typeof prescription.instructions === 'string'
+        ? prescription.instructions.replace(/^\s*(?:#{1,4}\s*)?(?:\*\*|__)?\s*general\s+instructions\s*:?\s*(?:\*\*|__)?\s*:?\s*\n*/i, '').trim()
+        : prescription.instructions;
+
     return {
         diagnosis: prescription.diagnosis, symptoms: prescription.symptoms, medicines: prescription.medicines,
-        instructions: prescription.instructions, dietAdvice: prescription.dietAdvice,
+        instructions: cleanedInstructions, dietAdvice: prescription.dietAdvice,
         followUpDate: followUpDate.toISOString().split('T')[0], safetyNotes: prescription.safetyNotes || '',
     };
 }

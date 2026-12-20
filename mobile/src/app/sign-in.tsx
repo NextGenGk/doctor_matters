@@ -13,8 +13,9 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  StatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth, useClerk } from '@clerk/expo';
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff } from 'lucide-react-native';
@@ -22,6 +23,7 @@ import { COLORS, FONTS } from '../constants/theme';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { AuthBadge } from '../components/AuthBadge';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TermsAgreementCheckbox } from '../components/TermsAgreementCheckbox';
 import { OtpInput } from '../components/OtpInput';
 
 type SignInResource = NonNullable<ReturnType<typeof useClerk>['client']['signIn']>;
@@ -33,6 +35,7 @@ const describeError = (err: unknown): string => {
 };
 
 export default function SignInScreen() {
+  const insets = useSafeAreaInsets();
   const { isLoaded } = useAuth();
   const clerk = useClerk();
   const router = useRouter();
@@ -41,6 +44,7 @@ export default function SignInScreen() {
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -129,6 +133,10 @@ export default function SignInScreen() {
       setErrorMessage('Please enter your password.');
       return;
     }
+    if (!acceptedTerms) {
+      setErrorMessage('Please agree to the Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
 
     setLoading(true);
     setErrorMessage('');
@@ -205,7 +213,9 @@ export default function SignInScreen() {
       style={styles.container}
       resizeMode="cover"
     >
-      <SafeAreaView style={{ flex: 1 }}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
+      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={{ flex: 1 }}
@@ -311,6 +321,15 @@ export default function SignInScreen() {
                   <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
 
+                <TermsAgreementCheckbox
+                  checked={acceptedTerms}
+                  onToggle={() => {
+                    setAcceptedTerms((v) => !v);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  error={!acceptedTerms && !!errorMessage}
+                />
+
                 {/* Sign In CTA Button (Blue) */}
                 <TouchableOpacity
                   style={[
@@ -341,6 +360,7 @@ export default function SignInScreen() {
                 <GoogleSignInButton
                   label="Continue with Google"
                   scheme="aurasutradoctor"
+                  disabled={!acceptedTerms}
                   onSuccess={handleGoogleSuccess}
                   onError={(err) => {
                     const msg = err?.errors?.[0]?.message || 'Google sign in was cancelled or failed';
@@ -391,7 +411,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontFamily: FONTS.bold,
-    color: '#111827',
+    color: '#030315',
     textAlign: 'center',
     marginBottom: 6,
   },
@@ -431,7 +451,7 @@ const styles = StyleSheet.create({
     height: '100%',
     fontSize: 15,
     fontFamily: FONTS.regular,
-    color: '#111827',
+    color: '#030315',
   },
   eyeIcon: {
     paddingLeft: 10,
@@ -503,6 +523,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontWeight: '800',
     fontSize: 13.5,
-    color: '#2563EB',
+    color: '#3B66C4',
   },
 });

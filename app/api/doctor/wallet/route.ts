@@ -5,6 +5,7 @@ import {
     getDoctorWalletSummary,
     listPayoutRequests,
     listWalletTransactions,
+    reconcileSettledPayouts,
     MIN_PAYOUT_AMOUNT,
     PAYOUT_FEE,
     WALLET_CATEGORIES,
@@ -51,6 +52,10 @@ export async function GET(request: NextRequest) {
         const page = Math.max(1, Number(params.get('page') || 1) || 1);
         const limit = Math.min(100, Math.max(1, Number(params.get('limit') || 25) || 25));
         const payoutPage = Math.max(1, Number(params.get('payoutPage') || 1) || 1);
+
+        await reconcileSettledPayouts(did).catch((err) => {
+            console.warn('reconcileSettledPayouts warning:', err);
+        });
 
         const [summary, ledger, payouts, doctorRows] = await Promise.all([
             getDoctorWalletSummary(did).catch((err) => {

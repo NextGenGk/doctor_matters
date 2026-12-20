@@ -41,7 +41,13 @@ function PatientsContent() {
   const uid = identity?.uid || null;
   const { data: patients = [], isLoading } = useDoctorPatients(uid, token);
 
-  const filteredPatients = patients.filter(p =>
+  // Defensive: one card per person (uid), even if duplicate patient rows exist.
+  const uniquePatients = patients.filter(
+    (patient, index, all) =>
+      all.findIndex(other => (other.uid || other.pid) === (patient.uid || patient.pid)) === index
+  );
+
+  const filteredPatients = uniquePatients.filter(p =>
     p.user?.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -65,7 +71,7 @@ function PatientsContent() {
           </p>
         </div>
         <div className="hidden lg:block text-right max-w-xs">
-          <p className="text-2xl font-black font-display text-blue-900">{patients.length}</p>
+          <p className="text-2xl font-black font-display text-blue-900">{uniquePatients.length}</p>
           <p className="label-md text-blue-600"><TranslatedText>Total Patients</TranslatedText></p>
         </div>
       </div>

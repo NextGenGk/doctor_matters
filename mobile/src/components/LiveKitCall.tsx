@@ -212,7 +212,7 @@ function CallControls({
         style={[styles.controlButton, !isMicrophoneEnabled && styles.controlOff]}
         activeOpacity={0.8}
       >
-        {isMicrophoneEnabled ? <Mic size={22} color="#048256" /> : <MicOff size={22} color="#EF4444" />}
+        {isMicrophoneEnabled ? <Mic size={22} color="#5C85D9" /> : <MicOff size={22} color="#EF4444" />}
         <Text style={[styles.controlText, !isMicrophoneEnabled && styles.controlTextDanger]}>
           {isMicrophoneEnabled ? 'Mute' : 'Muted'}
         </Text>
@@ -222,7 +222,7 @@ function CallControls({
         style={[styles.controlButton, !isCameraEnabled && styles.controlOff]}
         activeOpacity={0.8}
       >
-        {isCameraEnabled ? <Camera size={22} color="#048256" /> : <CameraOff size={22} color="#EF4444" />}
+        {isCameraEnabled ? <Camera size={22} color="#5C85D9" /> : <CameraOff size={22} color="#EF4444" />}
         <Text style={[styles.controlText, !isCameraEnabled && styles.controlTextDanger]}>
           {isCameraEnabled ? 'Camera' : 'Off'}
         </Text>
@@ -236,10 +236,10 @@ function CallControls({
 }
 
 const styles = StyleSheet.create({
-  videoArea: { flex: 1, backgroundColor: '#F8FAFC' },
-  remoteView: { flex: 1, backgroundColor: '#F1F5F9' },
-  emptyRemote: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' },
-  emptyText: { color: '#64748B', fontSize: 14, fontWeight: '500' },
+  videoArea: { flex: 1, backgroundColor: '#F2F1F0' },
+  remoteView: { flex: 1, backgroundColor: '#F3F4F6' },
+  emptyRemote: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0' },
+  emptyText: { color: '#6B7280', fontSize: 14, fontWeight: '500' },
   localView: {
     position: 'absolute',
     right: 16,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 2,
     borderColor: '#FFFFFF',
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#E5E7EB',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
@@ -264,17 +264,17 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#E5E7EB',
   },
   controlButton: {
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F4F6',
     width: 58,
     height: 58,
     borderRadius: 29,
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   controlText: {
-    color: '#334155',
+    color: '#6B7280',
     fontSize: 11,
     marginTop: 4,
     textAlign: 'center',

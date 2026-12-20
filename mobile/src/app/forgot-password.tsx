@@ -12,16 +12,18 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  StatusBar,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth, useClerk } from '@clerk/expo';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native';
 import { COLORS, FONTS } from '../constants/theme';
 import { AuthBadge } from '../components/AuthBadge';
 import { OtpInput } from '../components/OtpInput';
 
 export default function ForgotPasswordScreen() {
+  const insets = useSafeAreaInsets();
   const { isLoaded } = useAuth();
   const clerk = useClerk();
   const router = useRouter();
@@ -150,7 +152,9 @@ export default function ForgotPasswordScreen() {
       style={styles.container}
       resizeMode="cover"
     >
-      <SafeAreaView style={{ flex: 1 }}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
+      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={{ flex: 1 }}
@@ -158,7 +162,7 @@ export default function ForgotPasswordScreen() {
           {/* Top Back Button */}
           <View style={styles.headerBar}>
             <TouchableOpacity onPress={handleBack} style={styles.backButton} activeOpacity={0.8}>
-              <ChevronLeft size={22} color="#111827" />
+              <ChevronLeft size={22} color="#030315" />
             </TouchableOpacity>
           </View>
 
@@ -393,7 +397,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontFamily: FONTS.bold,
-    color: '#111827',
+    color: '#030315',
     textAlign: 'center',
     marginBottom: 6,
   },
@@ -433,7 +437,7 @@ const styles = StyleSheet.create({
     height: '100%',
     fontSize: 15,
     fontFamily: FONTS.regular,
-    color: '#111827',
+    color: '#030315',
   },
   eyeIcon: {
     paddingLeft: 10,
@@ -493,6 +497,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontWeight: '800',
     fontSize: 13.5,
-    color: '#2563EB',
+    color: '#3B66C4',
   },
 });

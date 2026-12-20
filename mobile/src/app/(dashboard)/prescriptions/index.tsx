@@ -12,8 +12,8 @@ import { useQueries } from '@tanstack/react-query';
 import { HeaderTitle } from '@/components/HeaderOptions';
 import { useAuth } from '@clerk/expo';
 import { globalShowToast as showToast } from '@/lib/NotificationContext';
-const Toast = { show: (opts: any) => { showToast && showToast(opts.text1, opts.text2, opts.type || 'info'); } };
 import { COLORS, FONTS } from '@/constants/theme';
+const Toast = { show: (opts: any) => { showToast && showToast(opts.text1, opts.text2, opts.type || 'info'); } };
 
 function AdherenceSummary({ stats }: { stats: any }) {
   if (!stats || !stats.total_doses) return null;
@@ -95,11 +95,11 @@ export default function PrescriptionsScreen() {
   const sendInFlight = sendPrescription.isPending ? sendPrescription.variables?.id : null;
 
 
-  if (isLoading && !prescriptions.length) return <SafeAreaView style={styles.container} ><View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View></SafeAreaView>;
+  if (isLoading && !prescriptions.length) return <SafeAreaView style={styles.container} edges={['left', 'right']}><View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View></SafeAreaView>;
 
   // A failed request must not masquerade as "no prescriptions yet".
   if (isError) return (
-    <SafeAreaView style={styles.container} >
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <View style={styles.center}>
         <Text style={styles.errorTitle}>Could not load prescriptions</Text>
         <Text style={styles.errorText}>{(error as Error)?.message}</Text>
@@ -125,30 +125,33 @@ export default function PrescriptionsScreen() {
                 setRefreshing(false);
               }
             }} 
-            colors={['#048256']} 
-            tintColor={'#048256'} 
+            colors={[COLORS.primary]} 
+            tintColor={COLORS.primary} 
           />
         }>
         
         {/* Header Section */}
-        <Stack.Screen options={{ 
-          headerTitle: () => <HeaderTitle title="Prescriptions" subtitle="Create and Manage Prescriptions" />, 
+        <Stack.Screen options={{
+          headerTitle: () => <HeaderTitle title="Prescriptions" subtitle="Create and Manage Prescriptions" />,
+          headerStyle: { backgroundColor: COLORS.primary },
+          headerTintColor: COLORS.white,
+          headerShadowVisible: false,
           headerLeft: () => (
-            <TouchableOpacity 
-              style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center', marginVertical: 6 }} 
+            <TouchableOpacity
+              style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginVertical: 6 }}
               onPress={() => router.push('/')}
             >
-              <ChevronLeft size={20} color="#374151" />
+              <ChevronLeft size={20} color={COLORS.white} />
             </TouchableOpacity>
-          ), 
+          ),
           headerRight: () => (
-            <TouchableOpacity 
-              style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' }} 
+            <TouchableOpacity
+              style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}
               onPress={() => router.push('/prescriptions/new')}
             >
-              <Plus size={20} color="#374151" />
+              <Plus size={20} color={COLORS.white} />
             </TouchableOpacity>
-          ) 
+          )
         }} />
 
         {/* Draft Section */}
@@ -156,7 +159,7 @@ export default function PrescriptionsScreen() {
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <View style={styles.sectionIconBox}>
-                <Clock size={16} color="#5C85D9" />
+                <Clock size={17} color={COLORS.primary} />
               </View>
               <Text style={styles.sectionTitle}>Drafts ({draftPrescriptions.length})</Text>
             </View>
@@ -171,14 +174,14 @@ export default function PrescriptionsScreen() {
                       <NameText name={prescription.patients?.users?.name} fallback="Patient" />
                       <MarkdownText style={styles.timeText}>{prescription.diagnosis || 'No diagnosis recorded'}</MarkdownText>
                     </View>
-                    <View style={[styles.statusBadge, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0', borderWidth: 1 }]}>
-                      <Text style={[styles.statusText, { color: '#64748B' }]}>DRAFT</Text>
+                    <View style={[styles.statusBadge, { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB', borderWidth: 1 }]}>
+                      <Text style={[styles.statusText, { color: '#6B7280' }]}>DRAFT</Text>
                     </View>
                   </View>
 
                   <View style={styles.actions}>
                     <TouchableOpacity style={[styles.actionBtn, styles.btnOutline]} onPress={() => router.push(`/prescriptions/${prescription.prescription_id}/edit`)}>
-                      <Edit size={14} color="#334155" />
+                      <Edit size={14} color="#6B7280" />
                       <Text style={styles.btnOutlineText}>Edit</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
@@ -209,15 +212,15 @@ export default function PrescriptionsScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionIconBox}>
-              <Pill size={16} color="#5C85D9" />
+              <Pill size={17} color={COLORS.primary} />
             </View>
             <Text style={styles.sectionTitle}>Sent Prescriptions ({sentPrescriptions.length})</Text>
           </View>
 
           {sentPrescriptions.length === 0 ? (
             <View style={styles.emptyState}>
-              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#EEF3FB', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                <Pill size={32} color="#5C85D9" />
+              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: COLORS.secondary, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                <Pill size={32} color={COLORS.primary} />
               </View>
               <Text style={styles.emptyText}><TranslatedText>No sent prescriptions yet</TranslatedText></Text>
             </View>
@@ -236,8 +239,8 @@ export default function PrescriptionsScreen() {
                       <NameText name={prescription.patients?.users?.name} fallback="Patient" />
                       <MarkdownText style={styles.timeText}>{prescription.diagnosis || 'No diagnosis recorded'}</MarkdownText>
                     </View>
-                    <View style={[styles.statusBadge, { backgroundColor: COLORS.secondary }]}>
-                      <Text style={[styles.statusText, { color: COLORS.text }]}>SENT</Text>
+                    <View style={[styles.statusBadge, { backgroundColor: COLORS.secondary, borderColor: '#DCE7F7', borderWidth: 1 }]}>
+                      <Text style={[styles.statusText, { color: COLORS.badgeText }]}>SENT</Text>
                     </View>
                   </View>
 
@@ -291,55 +294,55 @@ const styles = StyleSheet.create({
   headerBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, marginTop: 4, justifyContent: 'center', minHeight: 48 },
   headerBtnText: { color: COLORS.white, fontFamily: FONTS.bold, fontWeight: '700', fontSize: 15, marginLeft: 6 },
   
-  section: { marginBottom: 20, marginTop: 4 },
+  section: { marginBottom: 14, marginTop: 4 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, gap: 8 },
   sectionIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: '#EEF3FB',
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: COLORS.secondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sectionTitle: { fontSize: 17, fontFamily: FONTS.bold, fontWeight: '700', color: '#0F172A' },
+  sectionTitle: { fontSize: 18, fontFamily: FONTS.bold, fontWeight: '700', color: COLORS.text },
   
-  emptyState: { padding: 40, alignItems: 'center', backgroundColor: COLORS.surface, borderRadius: 24, marginTop: 4 },
+  emptyState: { padding: 40, alignItems: 'center', backgroundColor: COLORS.surface, borderRadius: 24, borderWidth: 1, borderColor: '#E8EDF5', marginTop: 4 },
   emptyText: { marginTop: 16, color: COLORS.gray, fontFamily: FONTS.medium, fontWeight: '500' },
   errorTitle: { fontSize: 17, fontFamily: FONTS.serif,  color: COLORS.text, textAlign: 'center' },
   errorText: { marginTop: 8, color: COLORS.gray, fontFamily: FONTS.regular, fontWeight: '400', fontSize: 13, textAlign: 'center', lineHeight: 19 },
   retryBtn: { marginTop: 20, backgroundColor: COLORS.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   retryText: { color: COLORS.white, fontFamily: FONTS.bold, fontWeight: '700', fontSize: 13 },
   
-  list: { gap: 16 },
-  card: { backgroundColor: COLORS.white, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#e2e8f0', shadowColor: COLORS.black, },
-  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 16 },
-  avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: COLORS.badge, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  list: { gap: 10 },
+  card: { backgroundColor: COLORS.surface, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: '#E8EDF5', shadowColor: '#1E293B', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.05, shadowRadius: 18, elevation: 2 },
+  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.secondary, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   cardInfo: { flex: 1 },
   timeText: { fontSize: 13, color: COLORS.gray, fontFamily: FONTS.medium, fontWeight: '500', marginTop: 4 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
   statusText: { fontSize: 10, fontFamily: FONTS.bold, fontWeight: '700', textTransform: 'uppercase' },
   
-  complaintBox: { backgroundColor: COLORS.badge, padding: 8, borderRadius: 12, marginBottom: 16 },
+  complaintBox: { backgroundColor: '#F7F9FC', padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E8EDF5', marginBottom: 16 },
   complaintLabel: { fontSize: 12, fontFamily: FONTS.bold, fontWeight: '700', color: COLORS.gray, marginBottom: 4 },
   complaintText: { fontSize: 13, fontFamily: FONTS.medium, fontWeight: '500', color: COLORS.text },
 
-  adherenceBox: { backgroundColor: COLORS.badge, padding: 10, borderRadius: 12, marginBottom: 16, },
+  adherenceBox: { backgroundColor: '#F7F9FC', padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E8EDF5', marginBottom: 16 },
   adherenceHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   adherenceTitle: { fontSize: 12, fontFamily: FONTS.serif,  color: COLORS.gray, textTransform: 'uppercase', letterSpacing: 0.5 },
   adherencePercent: { fontSize: 15, fontFamily: FONTS.bold, fontWeight: '700', color: COLORS.primary },
-  adherenceBarBg: { width: '100%', height: 6, backgroundColor: '#cbd5e1', borderRadius: 3, marginBottom: 10 },
+  adherenceBarBg: { width: '100%', height: 6, backgroundColor: '#E8EDF5', borderRadius: 3, marginBottom: 10 },
   adherenceBarFill: { height: 6, backgroundColor: COLORS.primary, borderRadius: 3 },
   adherenceStatsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   adherenceStat: { fontSize: 12, fontFamily: FONTS.medium, fontWeight: '600', color: COLORS.text },
   
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, borderRadius: 10, minHeight: 36, gap: 4 },
-  btnOutline: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: '#cbd5e1' },
+  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 14, minHeight: 44, gap: 6 },
+  btnOutline: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: '#E8EDF5' },
   btnOutlineText: { color: COLORS.text, fontFamily: FONTS.bold, fontWeight: '700', fontSize: 13 },
-  btnPrimary: { backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36 },
+  btnPrimary: { backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minHeight: 44 },
   btnPrimaryText: { color: COLORS.white, fontFamily: FONTS.bold, fontWeight: '700', fontSize: 13 },
   btnDisabled: { opacity: 0.6 },
-  actionBtnDanger: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fef2f2', alignItems: 'center', justifyContent: 'center' },
+  actionBtnDanger: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FEF2F2', alignItems: 'center', justifyContent: 'center' },
 });
 
 

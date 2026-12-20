@@ -54,8 +54,8 @@ export function useDoctorAppointments(uid: string | null, token: string | null, 
         cancelled: data.appointments?.cancelled || [],
       };
     },
-    staleTime: 10_000,
-    refetchInterval: hasActiveCall ? 5_000 : 10_000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
     enabled: !!(uid && uid.length > 0 && token),
   });
 }

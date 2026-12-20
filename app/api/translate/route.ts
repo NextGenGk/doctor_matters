@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash } from 'crypto';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { DoctorCacheKeys } from '@/lib/cache/keys';
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,6 +17,15 @@ export async function POST(request: NextRequest) {
     // If target is English, return as-is
     if (targetLocale === 'en') {
       return NextResponse.json({ success: true, result: text });
+    }
+
+    const hash = createHash('sha256')
+      .update(JSON.stringify({ text, sourceLocale: sourceLocale || 'en', targetLocale, type }))
+      .digest('hex');
+    const cacheKey = DoctorCacheKeys.translate(hash);
+    const cachedResult = await cacheGet<any>(cacheKey);
+    if (cachedResult !== null) {
+      return NextResponse.json({ success: true, result: cachedResult });
     }
 
     // Dynamically import Lingo.dev SDK (server-side only)
@@ -55,6 +67,7 @@ export async function POST(request: NextRequest) {
         throw new Error('Invalid translation type');
     }
 
+    await cacheSet(cacheKey, result, 14 * 24 * 60 * 60);
     return NextResponse.json({ success: true, result });
   } catch (error) {
     console.error('Translation API error:', error);

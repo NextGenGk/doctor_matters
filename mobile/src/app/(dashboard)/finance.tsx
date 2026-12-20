@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, ActivityIndicator, RefreshControl, Modal, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@clerk/expo';
-import { Banknote, ShieldCheck, IndianRupee, Clock, AlertCircle, CreditCard, Landmark, Smartphone, ChevronLeft, ArrowDownLeft, ArrowUpRight, Wallet, X, Search, RotateCcw, Filter, Pencil, ChevronRight } from 'lucide-react-native';
+import { Banknote, Clock, AlertCircle, CreditCard, Landmark, Smartphone, ChevronLeft, ArrowDownLeft, ArrowUpRight, Wallet, X, Search, RotateCcw, Filter, Pencil, ChevronRight, Receipt } from 'lucide-react-native';
 import { TranslatedText } from '@/components/TranslatedText';
 import { useDoctorIdentity, useDoctorFinance, useDoctorWallet } from '@/hooks/queries/doctorQueries';
 import { useSaveBankDetails, useRequestPayout } from '@/hooks/mutations/doctorMutations';
 import { globalShowToast as showToast } from '@/lib/NotificationContext';
-import { useRouter, Tabs } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { HeaderTitle } from '@/components/HeaderOptions';
 import { COLORS, FONTS } from '@/constants/theme';
 
@@ -30,7 +30,20 @@ const DATE_OPTIONS = [
 ];
 
 function formatINR(value: number): string {
-  return `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  return `₹${Number(value || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatTransactionDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 function rangeToDates(range: string): { from: string; to: string } {
@@ -53,11 +66,12 @@ function rangeToDates(range: string): { from: string; to: string } {
 function statusColor(status: string) {
   if (status === 'completed') return { bg: COLORS.successBg, text: COLORS.successText };
   if (status === 'pending') return { bg: COLORS.notes, text: COLORS.notesText };
-  return { bg: '#dbeafe', text: '#1d4ed8' };
+  return { bg: '#dbeafe', text: '#3B66C4' };
 }
 
 export default function FinanceScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [savingBank, setSavingBank] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [payoutMethod, setPayoutMethod] = useState<'bank' | 'upi'>('bank');
@@ -107,16 +121,25 @@ export default function FinanceScreen() {
   const saveBankMutation = useSaveBankDetails();
   const requestPayoutMutation = useRequestPayout();
 
+  useFocusEffect(
+    useCallback(() => {
+      if (refetchWallet) void refetchWallet();
+      if (refetchFinance) void refetchFinance();
+    }, [refetchWallet, refetchFinance]),
+  );
+
   if (isLoading) return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} animated />
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>
     </SafeAreaView>
   );
 
   if (isError || !finance) return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} animated />
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.center}>
         <Text style={styles.centerTitle}>Could not load wallet</Text>
         <Text style={styles.centerText}>{isError && error ? (error as Error).message : 'Please try again.'}</Text>
@@ -131,8 +154,9 @@ export default function FinanceScreen() {
 
   if (!isProfileComplete) {
     return (
-      <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} animated />
+      <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.navHeader}>
           <TouchableOpacity
             onPress={() => {
@@ -141,7 +165,7 @@ export default function FinanceScreen() {
             }}
             style={styles.headerBack}
           >
-            <ChevronLeft size={20} color="#374151" />
+            <ChevronLeft size={20} color={COLORS.white} />
           </TouchableOpacity>
           <View style={styles.navHeaderCenter}>
             <HeaderTitle title="Wallet" subtitle="Earnings, payouts & history" />
@@ -180,36 +204,20 @@ export default function FinanceScreen() {
 
   const savedBank = finance.bankForm;
   const maskedAccount = savedBank.accountNumber ? `•••• ${savedBank.accountNumber.slice(-4)}` : null;
-  const activeFilterCount = [walletDirection, walletCategory, walletStatus, walletSearch, walletRange !== 'all' ? walletRange : '']
+  const advancedFilterCount = [walletStatus, walletSearch, walletRange !== 'all' ? walletRange : '']
     .filter(Boolean).length;
+  const hasAnyFilter = Boolean(walletDirection || walletCategory || advancedFilterCount);
 
-  const activeTab =
-    !walletDirection && !walletCategory && !walletStatus ? 'all'
-      : walletDirection === 'credit' && !walletCategory && !walletStatus ? 'credits'
-        : walletDirection === 'debit' && !walletCategory && !walletStatus ? 'debits'
-          : walletCategory === 'refund' && !walletStatus ? 'refunds'
-            : walletCategory === 'payout' && !walletStatus ? 'payouts'
-              : 'custom';
-
-  const selectTab = (tab: string) => {
+  const changeWalletDirection = (value: '' | 'credit' | 'debit') => {
     setWalletPage(1);
     setWalletStatus('');
-    if (tab === 'all') {
-      setWalletDirection('');
-      setWalletCategory('');
-    } else if (tab === 'credits') {
-      setWalletDirection('credit');
-      setWalletCategory('');
-    } else if (tab === 'debits') {
-      setWalletDirection('debit');
-      setWalletCategory('');
-    } else if (tab === 'refunds') {
-      setWalletDirection('');
-      setWalletCategory('refund');
-    } else if (tab === 'payouts') {
-      setWalletDirection('');
-      setWalletCategory('payout');
-    }
+    setWalletDirection(value);
+  };
+
+  const changeWalletCategory = (value: '' | 'consultation' | 'refund' | 'payout') => {
+    setWalletPage(1);
+    setWalletStatus('');
+    setWalletCategory(value);
   };
 
   const openFilters = () => {
@@ -282,8 +290,9 @@ export default function FinanceScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} animated />
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.navHeader}>
         <TouchableOpacity
           onPress={() => {
@@ -292,7 +301,7 @@ export default function FinanceScreen() {
           }}
           style={styles.headerBack}
         >
-          <ChevronLeft size={20} color="#374151" />
+          <ChevronLeft size={20} color={COLORS.white} />
         </TouchableOpacity>
         <View style={styles.navHeaderCenter}>
           <HeaderTitle title="Wallet" subtitle="Earnings, payouts & history" />
@@ -314,8 +323,8 @@ export default function FinanceScreen() {
                 setRefreshing(false);
               }
             }}
-            colors={['#048256']}
-            tintColor={'#048256'}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }>
         {walletError && (
@@ -327,73 +336,30 @@ export default function FinanceScreen() {
           </View>
         )}
 
-        <View style={styles.statsGrid}>
-          <View style={styles.statCard}>
-            <View style={styles.statCardTopRow}>
-              <View style={[styles.statIconBox, { backgroundColor: '#F0FDF4' }]}>
-                <Wallet size={18} color="#15803D" />
-              </View>
-              <View style={[styles.statBadgePill, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-                <Text style={[styles.statBadgeText, { color: '#15803D' }]}>Active</Text>
-              </View>
+        <View style={styles.summaryCard}>
+          <View style={styles.summaryHeader}>
+            <View style={styles.summaryIcon}>
+              <Wallet size={20} color={COLORS.primary} />
             </View>
-            <View>
-              <Text style={styles.statLabel}>Available Balance</Text>
-              <Text style={styles.statValue}>{formatINR(wallet?.availableBalance ?? 0)}</Text>
-            </View>
+            <Text style={styles.summaryLabel}>Wallet balance</Text>
           </View>
+          <Text style={styles.summaryAmount}>{formatINR(wallet?.availableBalance ?? 0)}</Text>
+          <Text style={styles.summaryHint}>
+            Available to withdraw now · {formatINR(wallet?.heldAmount ?? 0)} pending clearance
+          </Text>
 
-          <View style={styles.statCard}>
-            <View style={styles.statCardTopRow}>
-              <View style={[styles.statIconBox, { backgroundColor: '#F1F5F9' }]}>
-                <Clock size={18} color="#64748B" />
-              </View>
-              <View style={[styles.statBadgePill, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
-                <Text style={[styles.statBadgeText, { color: '#64748B' }]}>On Hold</Text>
-              </View>
+          <View style={styles.summaryRow}>
+            <View style={styles.summaryMetric}>
+              <Text style={styles.metricLabel}>Credited</Text>
+              <Text style={[styles.metricValue, styles.metricPositive]}>
+                +{formatINR(wallet?.lifetimeCredited ?? 0)}
+              </Text>
             </View>
-            <View>
-              <Text style={styles.statLabel}>Pending Clearance</Text>
-              <Text style={styles.statValue}>{formatINR(wallet?.heldAmount ?? 0)}</Text>
+            <View style={styles.summaryDivider} />
+            <View style={styles.summaryMetric}>
+              <Text style={styles.metricLabel}>Withdrawn</Text>
+              <Text style={styles.metricValue}>{formatINR(wallet?.lifetimeWithdrawn ?? 0)}</Text>
             </View>
-          </View>
-        </View>
-
-        <View style={styles.singleLineStatsRow}>
-          <View style={styles.singleLineCard}>
-            <View style={styles.singleLineCardHeader}>
-              <View style={[styles.singleLineIconBox, { backgroundColor: '#F0FDF4' }]}>
-                <ArrowDownLeft size={13} color="#059669" />
-              </View>
-              <Text style={styles.singleLineLabel} numberOfLines={1}>Credited</Text>
-            </View>
-            <Text style={[styles.singleLineValue, { color: '#059669' }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatINR(wallet?.lifetimeCredited ?? 0)}
-            </Text>
-          </View>
-
-          <View style={styles.singleLineCard}>
-            <View style={styles.singleLineCardHeader}>
-              <View style={[styles.singleLineIconBox, { backgroundColor: '#FEF2F2' }]}>
-                <ArrowUpRight size={13} color="#DC2626" />
-              </View>
-              <Text style={styles.singleLineLabel} numberOfLines={1}>Debited</Text>
-            </View>
-            <Text style={[styles.singleLineValue, { color: '#DC2626' }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatINR(wallet?.lifetimeDebited ?? 0)}
-            </Text>
-          </View>
-
-          <View style={styles.singleLineCard}>
-            <View style={styles.singleLineCardHeader}>
-              <View style={[styles.singleLineIconBox, { backgroundColor: '#EEF3FB' }]}>
-                <Banknote size={13} color="#2563EB" />
-              </View>
-              <Text style={styles.singleLineLabel} numberOfLines={1}>Withdrawn</Text>
-            </View>
-            <Text style={[styles.singleLineValue, { color: '#1E40AF' }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatINR(wallet?.lifetimeWithdrawn ?? 0)}
-            </Text>
           </View>
         </View>
 
@@ -410,7 +376,7 @@ export default function FinanceScreen() {
             </View>
             {bankDetailsAdded && (
               <TouchableOpacity style={styles.editBtn} onPress={() => router.push('/profile?step=finance')} activeOpacity={0.75}>
-                <Pencil size={13} color="#2563EB" />
+                <Pencil size={13} color="#3B66C4" />
                 <Text style={styles.editBtnText}>Edit</Text>
               </TouchableOpacity>
             )}
@@ -464,15 +430,9 @@ export default function FinanceScreen() {
             <View style={styles.accountCard}>
               <View style={styles.accountCardHeader}>
                 <View style={[styles.accountMethodBadge, { backgroundColor: '#EEF3FB', borderColor: '#DBEAFE' }]}>
-                  {savedPayoutMethod === 'upi' ? <Smartphone size={13} color="#2563EB" /> : <Landmark size={13} color="#2563EB" />}
-                  <Text style={[styles.accountMethodText, { color: '#2563EB' }]}>
+                  {savedPayoutMethod === 'upi' ? <Smartphone size={13} color="#3B66C4" /> : <Landmark size={13} color="#3B66C4" />}
+                  <Text style={[styles.accountMethodText, { color: '#3B66C4' }]}>
                     {savedPayoutMethod === 'upi' ? 'UPI' : 'Bank Account'}
-                  </Text>
-                </View>
-                <View style={[styles.accountStatusBadge, payoutReady ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' } : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
-                  <ShieldCheck size={13} color={payoutReady ? '#059669' : '#64748B'} />
-                  <Text style={[styles.accountStatusText, { color: payoutReady ? '#059669' : '#64748B' }]}>
-                    {payoutReady ? 'Destination Ready' : 'Setup Incomplete'}
                   </Text>
                 </View>
               </View>
@@ -501,8 +461,8 @@ export default function FinanceScreen() {
 
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={[styles.iconBox, { backgroundColor: '#F0FDF4' }]}>
-              <Banknote size={18} color="#15803D" />
+            <View style={[styles.iconBox, { backgroundColor: '#EEF3FB' }]}>
+              <Banknote size={18} color="#3B66C4" />
             </View>
             <View style={{ marginLeft: 12, flex: 1 }}>
               <Text style={styles.cardTitle}>Withdraw Earnings</Text>
@@ -525,14 +485,14 @@ export default function FinanceScreen() {
             </View>
           ) : !payoutReady ? (
             <View style={[styles.inlineWarningBox, { backgroundColor: '#EEF3FB', borderColor: '#DBEAFE' }]}>
-              <AlertCircle size={14} color="#2563EB" style={{ marginTop: 2 }} />
-              <Text style={[styles.inlineWarningText, { color: '#1E40AF' }]}>
+              <AlertCircle size={14} color="#3B66C4" style={{ marginTop: 2 }} />
+              <Text style={[styles.inlineWarningText, { color: '#3B66C4' }]}>
                 Add your bank account or UPI payout details above to withdraw earnings.
               </Text>
             </View>
           ) : hasOpenPayout ? (
             <View style={styles.inProgressBox}>
-              <Clock size={15} color="#2563EB" style={{ marginTop: 2 }} />
+              <Clock size={15} color="#3B66C4" style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.inProgressTitle}>Payout Request In Progress</Text>
                 <Text style={styles.inProgressDesc}>
@@ -582,7 +542,7 @@ export default function FinanceScreen() {
               )}
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                 <TouchableOpacity
-                  style={[styles.primaryBtn, { flex: 1, marginTop: 0, backgroundColor: '#059669' }]}
+                  style={[styles.primaryBtn, { flex: 1, marginTop: 0, backgroundColor: '#3B66C4' }]}
                   onPress={handlePayoutRequest}
                   disabled={requestPayoutMutation.isPending}
                 >
@@ -591,102 +551,159 @@ export default function FinanceScreen() {
                     : <Text style={styles.primaryBtnText}>Submit Request</Text>}
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.primaryBtn, { flex: 1, marginTop: 0, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' }]}
+                  style={[styles.primaryBtn, { flex: 1, marginTop: 0, backgroundColor: '#F3F4F6', borderWidth: 1, borderColor: '#E5E7EB' }]}
                   onPress={() => { setShowPayoutForm(false); setPayoutAmount(''); }}
                 >
-                  <Text style={[styles.primaryBtnText, { color: '#334155' }]}>Cancel</Text>
+                  <Text style={[styles.primaryBtnText, { color: '#6B7280' }]}>Cancel</Text>
                 </TouchableOpacity>
               </View>
             </View>
           )}
         </View>
 
-        <View style={styles.card}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={styles.cardTitle}>Transactions</Text>
-              {walletFetching && <ActivityIndicator size="small" color={COLORS.primary} />}
-            </View>
-            <TouchableOpacity style={styles.filterBtn} onPress={openFilters}>
-              <Filter size={14} color={COLORS.primary} />
-              <Text style={styles.filterBtnText}>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</Text>
-            </TouchableOpacity>
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>Transactions</Text>
+            {walletFetching && <ActivityIndicator size="small" color={COLORS.primary} />}
           </View>
+          <TouchableOpacity style={styles.filterBtn} onPress={openFilters}>
+            <Filter size={14} color={COLORS.primary} />
+            <Text style={styles.filterBtnText}>
+              Filters{advancedFilterCount > 0 ? ` (${advancedFilterCount})` : ''}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
+        <View style={styles.filterGroup}>
+          <Text style={styles.filterLabel}>Type</Text>
           <View style={styles.chipRow}>
             {[
-              { key: 'all', label: 'All' },
-              { key: 'credits', label: 'Credits' },
-              { key: 'debits', label: 'Debits' },
-              { key: 'refunds', label: 'Refunds' },
-              { key: 'payouts', label: 'Payouts' },
-            ].map((tab) => (
+              { value: '', label: 'All' },
+              { value: 'credit', label: 'Credits' },
+              { value: 'debit', label: 'Debits' },
+            ].map((item) => (
               <TouchableOpacity
-                key={tab.key}
-                style={[styles.chip, activeTab === tab.key && styles.chipActive]}
-                onPress={() => selectTab(tab.key)}
+                key={`direction-${item.value || 'all'}`}
+                style={[styles.chip, walletDirection === item.value && styles.chipActive]}
+                onPress={() => changeWalletDirection(item.value as '' | 'credit' | 'debit')}
               >
-                <Text style={[styles.chipText, activeTab === tab.key && styles.chipTextActive]}>{tab.label}</Text>
+                <Text style={[styles.chipText, walletDirection === item.value && styles.chipTextActive]}>
+                  {item.label}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          {activeFilterCount > 0 && (
+          <Text style={[styles.filterLabel, styles.filterLabelSpaced]}>Category</Text>
+          <View style={styles.chipRow}>
+            {[
+              { value: '', label: 'All' },
+              { value: 'consultation', label: 'Consultations' },
+              { value: 'refund', label: 'Refunds' },
+              { value: 'payout', label: 'Payouts' },
+            ].map((item) => (
+              <TouchableOpacity
+                key={`category-${item.value || 'all'}`}
+                style={[styles.chip, walletCategory === item.value && styles.chipActive]}
+                onPress={() => changeWalletCategory(item.value as '' | 'consultation' | 'refund' | 'payout')}
+              >
+                <Text style={[styles.chipText, walletCategory === item.value && styles.chipTextActive]}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {advancedFilterCount > 0 && (
             <View style={styles.activeFiltersRow}>
-              <Text style={styles.activeFiltersText}>{activeFilterCount} filter(s) active</Text>
-              <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} onPress={resetFilters}>
+              <Text style={styles.activeFiltersText}>{advancedFilterCount} extra filter(s) active</Text>
+              <TouchableOpacity style={styles.clearFiltersBtn} onPress={resetFilters}>
                 <RotateCcw size={12} color={COLORS.primary} />
                 <Text style={styles.clearText}>Clear all</Text>
               </TouchableOpacity>
             </View>
           )}
+        </View>
 
-          {walletLoading && !walletData ? (
-            <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 24 }} />
-          ) : walletTransactions.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingVertical: 24 }}>
-              <IndianRupee size={32} color={COLORS.gray} />
-              <Text style={[styles.accountMeta, { marginTop: 8 }]}>No transactions match these filters.</Text>
-              {activeFilterCount > 0 && (
-                <TouchableOpacity onPress={resetFilters} style={{ marginTop: 8 }}>
-                  <Text style={styles.clearText}>Clear filters</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ) : (
-            walletTransactions.map((txn: any, index: number) => {
+        {walletLoading && !walletData ? (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator color={COLORS.primary} />
+          </View>
+        ) : walletTransactions.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Receipt size={30} color={COLORS.primary} />
+            <Text style={styles.emptyTitle}>No transactions yet</Text>
+            <Text style={styles.emptySubtitle}>Your earnings, refunds and payouts will appear here.</Text>
+            {hasAnyFilter && (
+              <TouchableOpacity onPress={resetFilters} style={styles.emptyAction}>
+                <Text style={styles.clearText}>Clear filters</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        ) : (
+          <View style={styles.transactionList}>
+            {walletTransactions.map((txn: any) => {
+              const isCredit = txn.direction === 'credit';
               const colors = statusColor(txn.status);
               return (
-                <View key={txn.id} style={[styles.historyRow, index === walletTransactions.length - 1 && { borderBottomWidth: 0 }]}>
-                  <View style={[styles.txnIcon, { backgroundColor: txn.direction === 'credit' ? COLORS.successBg : COLORS.notes }]}>
-                    {txn.direction === 'credit'
-                      ? <ArrowDownLeft size={18} color="#059669" />
-                      : <ArrowUpRight size={18} color="#d97706" />}
+                <View key={txn.id} style={styles.transactionCard}>
+                  <View
+                    style={[
+                      styles.transactionIcon,
+                      { backgroundColor: isCredit ? COLORS.successBg : COLORS.primaryLight },
+                    ]}
+                  >
+                    {isCredit ? (
+                      <ArrowDownLeft size={18} color={COLORS.successText} />
+                    ) : (
+                      <ArrowUpRight size={18} color={COLORS.primary} />
+                    )}
                   </View>
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.historyName} numberOfLines={1}>{txn.description || CATEGORY_LABELS[txn.category] || txn.category}</Text>
-                    <Text style={styles.historyDate}>
-                      {new Date(txn.createdAt).toLocaleDateString()}{txn.patientName ? ` · ${txn.patientName}` : ''}
-                    </Text>
-                    <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-                      <View style={styles.categoryBadge}>
-                        <Text style={styles.categoryBadgeText}>{CATEGORY_LABELS[txn.category] || txn.category}</Text>
-                      </View>
-                      <View style={[styles.statusBadge, { backgroundColor: colors.bg, marginTop: 0 }]}>
-                        <Text style={[styles.historyStatus, { color: colors.text }]}>{txn.status.toUpperCase()}</Text>
-                      </View>
+
+                  <View style={styles.transactionBody}>
+                    <View style={styles.transactionTop}>
+                      <Text style={styles.transactionTitle} numberOfLines={1}>
+                        {txn.description || CATEGORY_LABELS[txn.category] || txn.category}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.transactionAmount,
+                          { color: isCredit ? COLORS.successText : COLORS.text },
+                        ]}
+                      >
+                        {isCredit ? '+' : '-'}
+                        {formatINR(txn.amount)}
+                      </Text>
+                    </View>
+                    <View style={styles.transactionMeta}>
+                      <Text style={styles.transactionMetaText}>
+                        {CATEGORY_LABELS[txn.category] || txn.category}
+                      </Text>
+                      {txn.patientName ? (
+                        <Text style={styles.transactionMetaText}>{txn.patientName}</Text>
+                      ) : null}
+                      <Text style={styles.transactionMetaText}>
+                        {formatTransactionDate(txn.createdAt)}
+                      </Text>
+                      {txn.status !== 'completed' ? (
+                        <Text style={[styles.transactionStatus, { color: colors.text }]}>
+                          {txn.status}
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
-                  <Text style={[styles.historyAmount, { color: txn.direction === 'credit' ? '#059669' : COLORS.text }]}>
-                    {txn.direction === 'credit' ? '+' : '−'}{formatINR(txn.amount)}
-                  </Text>
                 </View>
               );
-            })
-          )}
+            })}
+          </View>
+        )}
 
-          {(walletPagination?.totalPages ?? 1) > 1 && (
-            <View style={styles.paginationRow}>
+        {(walletPagination?.totalPages ?? 1) > 1 && (
+          <View style={styles.paginationRow}>
+            <Text style={styles.pageInfo}>
+              Page {walletPagination?.page} of {walletPagination?.totalPages} · {walletPagination?.total} transactions
+            </Text>
+            <View style={styles.paginationActions}>
               <TouchableOpacity
                 style={[styles.pageBtn, walletPage <= 1 && { opacity: 0.4 }]}
                 onPress={() => setWalletPage(p => Math.max(1, p - 1))}
@@ -695,7 +712,6 @@ export default function FinanceScreen() {
                 <ChevronLeft size={16} color={COLORS.primary} />
                 <Text style={styles.pageBtnText}>Prev</Text>
               </TouchableOpacity>
-              <Text style={styles.pageInfo}>{walletPagination?.page} / {walletPagination?.totalPages} · {walletPagination?.total} txns</Text>
               <TouchableOpacity
                 style={[styles.pageBtn, !walletPagination?.hasMore && { opacity: 0.4 }]}
                 onPress={() => setWalletPage(p => p + 1)}
@@ -705,34 +721,51 @@ export default function FinanceScreen() {
                 <ChevronRight size={16} color={COLORS.primary} />
               </TouchableOpacity>
             </View>
-          )}
-        </View>
+          </View>
+        )}
 
         {payoutRequests.length > 0 && (
-          <View style={styles.card}>
-            <Text style={[styles.cardTitle, { marginBottom: 12 }]}>Payout Requests</Text>
-            {payoutRequests.map((payout: any) => {
-              const colors = payout.status === 'processed' ? { bg: COLORS.successBg, text: COLORS.successText }
-                : payout.status === 'pending' || payout.status === 'processing' ? { bg: COLORS.notes, text: COLORS.notesText }
-                  : { bg: '#fee2e2', text: '#dc2626' };
-              return (
-                <View key={payout.id} style={styles.historyRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.historyName}>{formatINR(payout.amount)}</Text>
-                    <Text style={styles.historyDate}>
-                      Fee {formatINR(payout.payoutFeeAmount)} · Net {formatINR(payout.netAmount)} · {new Date(payout.requestedAt).toLocaleDateString()}
-                    </Text>
-                    {payout.failureReason ? (
-                      <Text style={[styles.historyDate, { color: '#dc2626' }]}>{payout.failureReason}</Text>
-                    ) : null}
+          <>
+            <View style={[styles.sectionHeader, { marginTop: 22 }]}>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionTitle}>Payout Requests</Text>
+              </View>
+              <View style={[styles.statusBadge, { backgroundColor: '#EEF3FB', borderWidth: 1, borderColor: '#DBEAFE', marginTop: 0 }]}>
+                <Text style={[styles.historyStatus, { color: '#3B66C4' }]}>
+                  {payoutRequests.length}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.transactionList}>
+              {payoutRequests.map((payout: any) => {
+                const colors = payout.status === 'processed' ? { bg: COLORS.successBg, text: COLORS.successText }
+                  : payout.status === 'pending' || payout.status === 'processing' ? { bg: COLORS.notes, text: COLORS.notesText }
+                    : { bg: '#fee2e2', text: '#dc2626' };
+                return (
+                  <View key={payout.id} style={styles.transactionCard}>
+                    <View style={[styles.txnIcon, { backgroundColor: '#EEF3FB' }]}>
+                      <ArrowUpRight size={16} color={COLORS.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <Text style={styles.historyName}>{formatINR(payout.amount)}</Text>
+                        <View style={[styles.statusBadge, { backgroundColor: colors.bg, marginTop: 0 }]}>
+                          <Text style={[styles.historyStatus, { color: colors.text }]}>{payout.status.toUpperCase()}</Text>
+                        </View>
+                      </View>
+                      <Text style={[styles.historyDate, { marginTop: 4 }]}>
+                        Fee {formatINR(payout.payoutFeeAmount)} · Net {formatINR(payout.netAmount)} · {new Date(payout.requestedAt).toLocaleDateString()}
+                      </Text>
+                      {payout.failureReason ? (
+                        <Text style={[styles.historyDate, { color: '#dc2626', marginTop: 3 }]}>{payout.failureReason}</Text>
+                      ) : null}
+                    </View>
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: colors.bg, marginTop: 0 }]}>
-                    <Text style={[styles.historyStatus, { color: colors.text }]}>{payout.status.toUpperCase()}</Text>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
+                );
+              })}
+            </View>
+          </>
         )}
       </ScrollView>
 
@@ -819,7 +852,10 @@ export default function FinanceScreen() {
             </ScrollView>
 
             <View style={styles.modalActions}>
-              <TouchableOpacity style={[styles.modalBtn, { backgroundColor: COLORS.surface }]} onPress={resetFilters}>
+              <TouchableOpacity
+                style={[styles.modalBtn, { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1' }]}
+                onPress={resetFilters}
+              >
                 <RotateCcw size={16} color={COLORS.text} />
                 <Text style={[styles.modalBtnText, { color: COLORS.text }]}>Reset</Text>
               </TouchableOpacity>
@@ -836,11 +872,11 @@ export default function FinanceScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  content: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 140 },
+  content: { paddingHorizontal: 14, paddingTop: 16, paddingBottom: 140 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 8 },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: 130 },
   centerCard: { width: '100%', maxWidth: 340, alignItems: 'center', justifyContent: 'center', marginTop: -20 },
-  alertIconBg: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#EBF2FC', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  alertIconBg: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#EEF3FB', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
   completeProfileBtn: { backgroundColor: COLORS.primary, paddingVertical: 14, paddingHorizontal: 32, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 20, shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 3 },
   centerTitle: { fontSize: 17, fontFamily: FONTS.serif, color: COLORS.text, textAlign: 'center' },
   centerText: { fontSize: 13, fontFamily: FONTS.regular, fontWeight: '400', color: COLORS.gray, textAlign: 'center', marginTop: 8, lineHeight: 19 },
@@ -851,26 +887,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
   },
   headerBack: {
     width: 38,
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
-    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1,
   },
   navHeaderCenter: {
     flex: 1,
@@ -881,13 +910,13 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#030315',
   },
   navHeaderSubtitle: {
     fontSize: 12,
     fontFamily: FONTS.medium,
     fontWeight: '500',
-    color: '#64748B',
+    color: '#6B7280',
     marginTop: 1,
   },
   headerPlaceholder: {
@@ -902,94 +931,93 @@ const styles = StyleSheet.create({
   retrySmall: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#fecaca' },
   retrySmallText: { fontSize: 12, fontFamily: FONTS.bold, fontWeight: '700', color: '#b91c1c' },
 
-  statsGrid: { flexDirection: 'row', gap: 12, marginBottom: 14 },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    padding: 15,
-    borderRadius: 18,
+  summaryCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
-    shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-    minHeight: 110,
-    justifyContent: 'space-between',
+    borderColor: COLORS.lightGray,
+    marginBottom: 14,
   },
-  statCardTopRow: {
+  summaryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  statIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statBadgePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  statBadgeText: {
-    fontSize: 10.5,
-    fontFamily: FONTS.bold,
-    fontWeight: '700',
-  },
-  statLabel: { fontSize: 12, fontFamily: FONTS.medium, fontWeight: '500', color: '#64748B' },
-  statValue: { fontSize: 20, fontFamily: FONTS.bold, fontWeight: '700', color: '#0F172A', marginTop: 2 },
-
-  singleLineStatsRow: {
-    flexDirection: 'row',
     gap: 8,
-    marginBottom: 16,
   },
-  singleLineCard: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 10,
-    paddingHorizontal: 9,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E8EEF5',
-    alignItems: 'flex-start',
-    shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  singleLineCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 5,
-    width: '100%',
-  },
-  singleLineIconBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+  summaryIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  singleLineLabel: {
-    fontSize: 11,
-    fontFamily: FONTS.medium,
-    fontWeight: '600',
-    color: '#64748B',
-    flexShrink: 1,
+  summaryLabel: {
+    fontSize: 12,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.gray,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
-  singleLineValue: {
-    fontSize: 14.5,
+  summaryAmount: {
+    marginTop: 10,
+    fontSize: 30,
     fontFamily: FONTS.bold,
-    fontWeight: '700',
+    color: COLORS.text,
+  },
+  summaryHint: {
+    marginTop: 4,
+    fontSize: 12,
+    fontFamily: FONTS.regular,
+    color: COLORS.gray,
+    lineHeight: 18,
+  },
+  summaryRow: {
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  summaryMetric: {
+    flex: 1,
+  },
+  summaryDivider: {
+    width: 1,
+    height: 34,
+    backgroundColor: COLORS.lightGray,
+    marginHorizontal: 10,
+  },
+  metricLabel: {
+    fontSize: 10,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.gray,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  metricValue: {
+    marginTop: 4,
+    fontSize: 13,
+    fontFamily: FONTS.bold,
+    color: COLORS.text,
+  },
+  metricPositive: {
+    color: COLORS.successText,
+  },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontFamily: FONTS.bold,
+    color: COLORS.text,
   },
 
   card: {
@@ -997,7 +1025,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E5E7EB',
     shadowColor: '#1E293B',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
@@ -1006,8 +1034,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  cardTitle: { fontSize: 16.5, fontFamily: FONTS.bold, fontWeight: '700', color: '#0F172A' },
-  cardDesc: { fontSize: 12.5, fontFamily: FONTS.medium, fontWeight: '500', color: '#64748B', marginTop: 2 },
+  cardTitle: { fontSize: 16.5, fontFamily: FONTS.bold, fontWeight: '700', color: '#030315' },
+  cardDesc: { fontSize: 12.5, fontFamily: FONTS.medium, fontWeight: '500', color: '#6B7280', marginTop: 2 },
   iconBox: { width: 36, height: 36, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   editBtn: {
     flexDirection: 'row',
@@ -1018,25 +1046,25 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: '#EEF3FB',
   },
-  editBtnText: { fontSize: 12, fontFamily: FONTS.bold, fontWeight: '700', color: '#2563EB' },
+  editBtnText: { fontSize: 12, fontFamily: FONTS.bold, fontWeight: '700', color: '#3B66C4' },
 
-  toggleRow: { flexDirection: 'row', backgroundColor: '#F1F5F9', padding: 4, borderRadius: 12, marginBottom: 16 },
+  toggleRow: { flexDirection: 'row', backgroundColor: '#F3F4F6', padding: 4, borderRadius: 12, marginBottom: 16 },
   toggleBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 9, gap: 6 },
   toggleBtnActive: { backgroundColor: '#FFFFFF', shadowColor: '#1E293B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, elevation: 1 },
-  toggleText: { fontSize: 13, fontFamily: FONTS.medium, fontWeight: '500', color: '#64748B' },
-  toggleTextActive: { color: '#0F172A', fontFamily: FONTS.bold, fontWeight: '700' },
+  toggleText: { fontSize: 13, fontFamily: FONTS.medium, fontWeight: '500', color: '#6B7280' },
+  toggleTextActive: { color: '#030315', fontFamily: FONTS.bold, fontWeight: '700' },
 
   formGroup: { marginBottom: 16 },
-  label: { fontSize: 13, fontFamily: FONTS.bold, fontWeight: '700', color: '#334155', marginBottom: 6 },
+  label: { fontSize: 13, fontFamily: FONTS.bold, fontWeight: '700', color: '#6B7280', marginBottom: 6 },
   input: {
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
     minHeight: 46,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F3F4F6',
     borderWidth: 1,
-    borderColor: '#E8EEF5',
-    color: '#0F172A',
+    borderColor: '#E5E7EB',
+    color: '#030315',
     fontFamily: FONTS.medium,
     fontWeight: '500',
     fontSize: 14.5,
@@ -1055,11 +1083,11 @@ const styles = StyleSheet.create({
   disabledBtn: { backgroundColor: '#94A3B8', opacity: 0.65 },
 
   accountCard: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F3F4F6',
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E8EEF5',
+    borderColor: '#E5E7EB',
   },
   accountCardHeader: {
     flexDirection: 'row',
@@ -1095,9 +1123,9 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontWeight: '700',
   },
-  accountName: { fontSize: 15, fontFamily: FONTS.bold, fontWeight: '700', color: '#0F172A' },
-  accountMeta: { fontSize: 12.5, fontFamily: FONTS.medium, fontWeight: '500', color: '#475569', marginTop: 3 },
-  accountMetaSmall: { fontSize: 11.5, fontFamily: FONTS.medium, fontWeight: '500', color: '#64748B', marginTop: 2 },
+  accountName: { fontSize: 15, fontFamily: FONTS.bold, fontWeight: '700', color: '#030315' },
+  accountMeta: { fontSize: 12.5, fontFamily: FONTS.medium, fontWeight: '500', color: '#6B7280', marginTop: 3 },
+  accountMetaSmall: { fontSize: 11.5, fontFamily: FONTS.medium, fontWeight: '500', color: '#6B7280', marginTop: 2 },
   
   inlineWarningBox: {
     flexDirection: 'row',
@@ -1161,49 +1189,189 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: FONTS.bold,
     fontWeight: '700',
-    color: '#2563EB',
+    color: '#3B66C4',
   },
   inProgressDesc: {
     fontSize: 12,
     fontFamily: FONTS.regular,
-    color: '#1E40AF',
+    color: '#3B66C4',
     lineHeight: 17,
     marginTop: 2,
   },
   netAmountText: {
     fontSize: 12,
     fontFamily: FONTS.medium,
-    color: '#059669',
+    color: '#3B66C4',
     marginTop: 6,
   },
 
   warnText: { fontSize: 12, fontFamily: FONTS.medium, fontWeight: '500', color: '#b45309', backgroundColor: '#fffbeb', borderRadius: 10, padding: 10, marginTop: 8 },
 
-  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F8FAFC', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1, borderColor: '#E2E8F0' },
-  filterBtnText: { fontSize: 11, fontFamily: FONTS.bold, fontWeight: '700', color: '#2563EB' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 8 },
-  chip: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
-  chipActive: { backgroundColor: '#EEF3FB', borderColor: '#DBEAFE' },
-  chipText: { fontSize: 11.5, fontFamily: FONTS.medium, fontWeight: '500', color: '#64748B' },
-  chipTextActive: { color: '#2563EB', fontFamily: FONTS.bold, fontWeight: '700' },
-  activeFiltersRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  filterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.white,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  filterBtnText: { fontSize: 11, fontFamily: FONTS.bold, fontWeight: '700', color: COLORS.primary },
+  filterGroup: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    marginBottom: 14,
+  },
+  filterLabel: {
+    fontSize: 11,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.gray,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginBottom: 8,
+  },
+  filterLabelSpaced: {
+    marginTop: 12,
+  },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 0 },
+  chip: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  chipText: { fontSize: 12, fontFamily: FONTS.medium, fontWeight: '500', color: COLORS.text },
+  chipTextActive: { color: COLORS.white, fontFamily: FONTS.semiBold, fontWeight: '600' },
+  activeFiltersRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   activeFiltersText: { fontSize: 11, fontFamily: FONTS.medium, fontWeight: '500', color: COLORS.gray },
+  clearFiltersBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   clearText: { fontSize: 11, fontFamily: FONTS.bold, fontWeight: '700', color: COLORS.primary },
 
-  historyRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F8FAFC' },
+  loadingBox: { paddingVertical: 40, alignItems: 'center' },
+  emptyState: {
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    paddingVertical: 36,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 12,
+    fontSize: 15,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.text,
+  },
+  emptySubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    fontFamily: FONTS.regular,
+    color: COLORS.gray,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  emptyAction: {
+    marginTop: 12,
+  },
+
+  transactionList: {
+    gap: 10,
+  },
+  transactionCard: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    padding: 14,
+  },
+  transactionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  transactionBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  transactionTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  transactionTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: FONTS.semiBold,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  transactionAmount: {
+    fontSize: 14,
+    fontFamily: FONTS.bold,
+    fontWeight: '700',
+  },
+  transactionMeta: {
+    marginTop: 5,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  transactionMetaText: {
+    fontSize: 11,
+    fontFamily: FONTS.regular,
+    color: COLORS.gray,
+  },
+  transactionStatus: {
+    fontSize: 10,
+    fontFamily: FONTS.semiBold,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+  },
+
+  historyRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   txnIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  historyName: { fontSize: 13.5, fontFamily: FONTS.bold, fontWeight: '700', color: '#0F172A' },
-  historyDate: { fontSize: 11, fontFamily: FONTS.medium, fontWeight: '500', color: '#64748B', marginTop: 2 },
+  historyName: { fontSize: 13.5, fontFamily: FONTS.bold, fontWeight: '700', color: '#030315' },
+  historyDate: { fontSize: 11, fontFamily: FONTS.medium, fontWeight: '500', color: '#6B7280', marginTop: 2 },
   historyAmount: { fontSize: 14, fontFamily: FONTS.bold, fontWeight: '700', marginLeft: 8 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 8, marginTop: 4 },
   historyStatus: { fontSize: 9.5, fontFamily: FONTS.bold, fontWeight: '700', letterSpacing: 0.3 },
-  categoryBadge: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 8, backgroundColor: '#F1F5F9' },
-  categoryBadgeText: { fontSize: 9.5, fontFamily: FONTS.bold, fontWeight: '700', color: '#475569', textTransform: 'uppercase' },
+  categoryBadge: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 8, backgroundColor: '#F3F4F6' },
+  categoryBadgeText: { fontSize: 9.5, fontFamily: FONTS.bold, fontWeight: '700', color: '#6B7280', textTransform: 'uppercase' },
 
-  paginationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F8FAFC' },
-  pageBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 4 },
+  paginationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 12,
+  },
+  paginationActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    backgroundColor: COLORS.white,
+  },
   pageBtnText: { fontSize: 11, fontFamily: FONTS.bold, fontWeight: '700', color: COLORS.primary },
-  pageInfo: { fontSize: 10, fontFamily: FONTS.medium, fontWeight: '500', color: COLORS.gray },
+  pageInfo: { flex: 1, fontSize: 11, fontFamily: FONTS.regular, color: COLORS.gray },
 
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
   modalSheet: { backgroundColor: COLORS.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingTop: 16, maxHeight: '86%' },

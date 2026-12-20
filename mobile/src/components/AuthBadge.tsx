@@ -9,27 +9,17 @@ interface AuthBadgeProps {
   size?: number;
 }
 
-export function AuthBadge({ type, theme = 'doctor', size = 100 }: AuthBadgeProps) {
-  const isPatient = theme === 'patient';
-
+export function AuthBadge({ type, size = 100 }: AuthBadgeProps) {
   let imageSource;
   if (type === 'lock') {
-    imageSource = isPatient
-      ? require('../../assets/images/3d_lock_green.png')
-      : require('../../assets/images/3d_lock_blue.png');
+    imageSource = require('../../assets/images/3d_lock_blue.png');
   } else if (type === 'key') {
-    imageSource = isPatient
-      ? require('../../assets/images/3d_key_green.png')
-      : require('../../assets/images/3d_key_blue.png');
+    imageSource = require('../../assets/images/3d_key_blue.png');
   } else if (type === 'shield') {
-    imageSource = isPatient
-      ? require('../../assets/images/3d_shield_green.png')
-      : require('../../assets/images/3d_shield_blue.png');
+    imageSource = require('../../assets/images/3d_shield_blue.png');
   } else {
     // user or login
-    imageSource = isPatient
-      ? require('../../assets/images/3d_user_green.png')
-      : require('../../assets/images/3d_user_blue.png');
+    imageSource = require('../../assets/images/3d_user_blue.png');
   }
 
   return (
