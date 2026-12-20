@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, StyleSheet, Image, Linking, RefreshControl, TextInput } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { Calendar, Video, MapPin, Check, User, RefreshCw, FileText, ChevronRight, X, MessageSquare, Bell, ArrowRight, Users, Pill, Wallet, Search } from 'lucide-react-native';
 import { BrandHeaderPattern } from '@/components/BrandHeaderPattern';
 import { SwipeAction } from '@/components/SwipeAction';
@@ -165,7 +166,20 @@ export default function AppointmentsScreen() {
   const aptKey = (apt: any, index: number) => String(apt?.aid ?? apt?.id ?? apt?._id ?? index);
   const aptPatientName = (apt: any) =>
     apt?.patient?.user?.name ?? apt?.patient?.name ?? apt?.patientName ?? apt?.user?.name ?? undefined;
-  const aptPatientImage = (apt: any) => apt?.patient?.user?.profileImageUrl ?? apt?.patient?.user?.profile_image_url ?? apt?.patient?.profileImageUrl ?? apt?.patient?.profile_image_url ?? apt?.user?.profileImageUrl ?? apt?.user?.profile_image_url ?? undefined;
+  const aptPatientImage = (apt: any) => {
+    const raw =
+      apt?.patient?.user?.profileImageUrl ??
+      apt?.patient?.user?.profile_image_url ??
+      apt?.patient?.profileImageUrl ??
+      apt?.patient?.profile_image_url ??
+      apt?.patient_avatar ??
+      apt?.patient_image ??
+      apt?.user?.profileImageUrl ??
+      apt?.user?.profile_image_url ??
+      '';
+    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    return trimmed || undefined;
+  };
 
   const isInClinicMode = (apt: any) =>
     ['offline', 'clinic', 'in-person', 'in_person'].includes(String(apt?.mode || '').toLowerCase());
@@ -658,7 +672,12 @@ export default function AppointmentsScreen() {
                 <View style={styles.cardHeader}>
                   <View style={styles.avatar}>
                     {aptPatientImage(apt) ? (
-                      <Image source={{ uri: aptPatientImage(apt) }} style={styles.avatarImage} />
+                      <ExpoImage
+                        source={{ uri: aptPatientImage(apt) }}
+                        style={styles.avatarImage}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                      />
                     ) : (
                       <User size={22} color={COLORS.primary} />
                     )}

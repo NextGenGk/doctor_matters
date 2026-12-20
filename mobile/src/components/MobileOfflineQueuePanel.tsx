@@ -143,7 +143,7 @@ export function MobileOfflineQueuePanel({
       ["waiting", "called"].includes(t.queue_status || "waiting"),
   );
 
-  if (!loading && tokens.length === 0 && embedded) {
+  if (tokens.length === 0 && embedded) {
     return null;
   }
 

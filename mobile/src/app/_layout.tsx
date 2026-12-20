@@ -62,7 +62,7 @@ const tokenCache = {
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
-SystemUI.setBackgroundColorAsync(COLORS.primary).catch(() => {});
+SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
 if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
 
 function GlobalStatusBar() {
@@ -194,8 +194,13 @@ export default function RootLayout() {
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
-    SplashScreen.hideAsync().catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) {
     return (
