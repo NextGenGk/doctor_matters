@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, PermissionsAndroid, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@clerk/expo';
@@ -43,6 +43,17 @@ export default function DoctorVideoCallScreen() {
   const [ending, setEnding] = useState(false);
   const [remoteLeft, setRemoteLeft] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [permissionsReady, setPermissionsReady] = useState(Platform.OS !== 'android');
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    PermissionsAndroid.requestMultiple([
+      PermissionsAndroid.PERMISSIONS.CAMERA,
+      PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    ])
+      .catch(() => {})
+      .finally(() => setPermissionsReady(true));
+  }, []);
 
   const tokenFetchedRef = useRef(false);
   const navigatedRef = useRef(false);
@@ -328,8 +339,8 @@ export default function DoctorVideoCallScreen() {
       {callEnded ? (
         postCallPanel
       ) : (
-        <>
-          {LiveKitCall && liveToken && liveKitServerUrl ? (
+        <View style={styles.stageContainer}>
+          {LiveKitCall && liveToken && liveKitServerUrl && permissionsReady ? (
             <LiveKitCall
               serverUrl={liveKitServerUrl}
               token={liveToken}
@@ -395,7 +406,7 @@ export default function DoctorVideoCallScreen() {
               </TouchableOpacity>
             </View>
           ) : null}
-        </>
+        </View>
       )}
     </SafeAreaView>
   );
@@ -403,6 +414,7 @@ export default function DoctorVideoCallScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  stageContainer: { flex: 1, position: 'relative' },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

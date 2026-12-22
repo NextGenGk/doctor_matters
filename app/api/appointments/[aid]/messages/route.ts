@@ -206,7 +206,7 @@ export async function POST(
                     ? rawDoctorName
                     : `Dr. ${rawDoctorName}`;
 
-                await notifyOnce({
+                void notifyOnce({
                     uid: pt.patient_uid,
                     title: `New Message from ${docDisplayName}`,
                     body: content ? content.slice(0, 140) : 'Sent an attachment',
@@ -230,10 +230,12 @@ export async function POST(
                         media_url: mediaUrl,
                         push_channel: PATIENT_PUSH_CHANNEL,
                     },
+                }).catch((notifErr) => {
+                    console.error('[API Messages POST] Failed to trigger patient notification:', notifErr);
                 });
             }
         } catch (notifErr) {
-            console.error('[API Messages POST] Failed to trigger patient notification:', notifErr);
+            console.error('[API Messages POST] Failed to set up patient notification:', notifErr);
         }
 
         return NextResponse.json({

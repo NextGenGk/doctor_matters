@@ -204,16 +204,20 @@ export function CallProvider({ children }: { children: ReactNode }) {
     setBusy(true);
     try {
       const response = await fetchWithAuth(`/api/calls/${aid}/start`, getToken, { method: 'POST' });
-      const data = (await response.json()) as ActiveCallResponse;
-      if (!response.ok || data.success === false || !data.session) return false;
+      const data = (await response.json()) as ActiveCallResponse & { message?: string };
+      if (!response.ok || data.success === false || !data.session) {
+        showToast('Call unavailable', data.message || data.error || 'Could not start the call.', 'error');
+        return false;
+      }
       setSession(data.session);
       return true;
     } catch {
+      showToast('Call unavailable', 'Could not reach the server to start the call.', 'error');
       return false;
     } finally {
       setBusy(false);
     }
-  }, [busy, getToken, isSignedIn]);
+  }, [busy, getToken, isSignedIn, showToast]);
 
   const acceptCall = useCallback(() => runAction('accept'), [runAction]);
   const rejectCall = useCallback(() => runAction('reject'), [runAction]);

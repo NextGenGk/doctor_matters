@@ -261,21 +261,25 @@ export function CallProvider({ children }: { children: ReactNode }) {
       return;
     }
     void refresh();
-    const interval = window.setInterval(() => { void refresh(); }, 2000);
+    const delayMs = session?.status === 'ringing' || session?.status === 'active' ? 2000 : 15000;
+    const interval = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, delayMs);
     const onVisible = () => {
       if (!document.hidden) void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.clearInterval(interval);
+      if (interval) window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refresh, stopRingtone, token]);
+  }, [refresh, session?.status, stopRingtone, token]);
 
   useEffect(() => {
+    if (session?.status !== 'ringing') return;
     const tick = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(tick);
-  }, []);
+  }, [session?.status]);
 
   const countdown = useMemo(() => {
     if (!session?.ringExpiresAt || session.status !== 'ringing') return 60;

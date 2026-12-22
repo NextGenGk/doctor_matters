@@ -2,8 +2,6 @@ import BottomNav from '@/components/BottomNav';
 import { Tabs, useRouter } from 'expo-router';
 import { Home, Users, Pill, Banknote, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Platform, StatusBar } from 'react-native';
-import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { COLORS } from '@/constants/theme';
 import { getHeaderOptions } from '@/components/HeaderOptions';
 
@@ -14,10 +12,6 @@ export default function TabLayout() {
   
   return (
     <>
-    <ExpoStatusBar style="light" />
-    {Platform.OS === 'android' && (
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
-    )}
     <Tabs 
       screenOptions={{
         ...getHeaderOptions(router),

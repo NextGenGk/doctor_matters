@@ -4,10 +4,13 @@
     "slug": "aurasutra-doctor",
     "version": "1.0.0",
     "orientation": "portrait",
-    "backgroundColor": "#5C85D9",
+    "backgroundColor": "#F2F1F0",
     "icon": "./assets/images/app-icon-square.png",
     "scheme": "aurasutradoctor",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "androidNavigationBar": {
       "barStyle": "light-content",
       "backgroundColor": "#5C85D9"
@@ -23,15 +26,16 @@
         "NSCameraUsageDescription": "This app uses the camera for video consultations.",
         "NSMicrophoneUsageDescription": "This app uses the microphone for video consultations.",
         "UIBackgroundModes": [
+          "audio",
           "audio"
         ]
       }
     },
     "android": {
-      "backgroundColor": "#5C85D9",
+      "backgroundColor": "#F2F1F0",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#03BE63",
+        "backgroundColor": "#04C068",
         "foregroundImage": "./assets/images/app-icon-foreground.png",
         "monochromeImage": "./assets/images/notification-icon.png"
       },
@@ -51,9 +55,27 @@
         "android.permission.FOREGROUND_SERVICE_MICROPHONE",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_WIFI_STATE",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.WAKE_LOCK",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ],
       "blockedPermissions": [
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_PHONE_STATE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
@@ -94,9 +116,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#5C85D9",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "backgroundColor": "#EEF3FB",
+          "image": "./assets/images/splash-blank.png",
+          "imageWidth": 1,
           "resizeMode": "contain"
         }
       ],
@@ -113,13 +135,21 @@
       "reactCompiler": false
     },
     "extra": {
-      "router": {},
+      "router": {
+        "root": "./src/app"
+      },
       "clerkPublishableKey": "",
       "apiUrl": "",
+      "expo-status-bar": {
+        "style": "light"
+      },
       "eas": {
-        "projectId": "dd5a8f5f-5b66-4020-8850-9aa927903eb7"
+        "projectId": "c44aa44d-9024-470c-be75-854a2450271f"
       }
     },
-    "owner": "bluxh"
+    "owner": "biryanidev",
+    "updates": {
+      "url": "https://u.expo.dev/c44aa44d-9024-470c-be75-854a2450271f"
+    }
   }
 }

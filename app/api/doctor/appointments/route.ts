@@ -86,6 +86,11 @@ export async function GET(request: NextRequest) {
             FROM appointments a
             LEFT JOIN refund_requests rr ON a.aid = rr.aid
             WHERE a.did = ${doctor.did}
+              AND EXISTS (
+                  SELECT 1 FROM patients p
+                  JOIN users u ON u.uid = p.uid
+                  WHERE p.pid = a.pid
+              )
             ORDER BY a.scheduled_date ASC, a.scheduled_time ASC
         `;
 
