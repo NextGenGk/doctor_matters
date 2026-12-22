@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { cacheGetOrSet } from '@/lib/cache';
+import { DoctorCacheKeys } from '@/lib/cache/keys';
 
 export const revalidate = 120;
 

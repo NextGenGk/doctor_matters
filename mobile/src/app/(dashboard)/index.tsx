@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, StyleSheet, Image, Linking, RefreshControl, TextInput } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { Calendar, Video, MapPin, Check, User, RefreshCw, FileText, ChevronRight, X, MessageSquare, Bell, ArrowRight, Users, Pill, Wallet, Search } from 'lucide-react-native';
 import { BrandHeaderPattern } from '@/components/BrandHeaderPattern';
 import { SwipeAction } from '@/components/SwipeAction';
@@ -7,6 +8,7 @@ import { TranslatedText } from '@/components/TranslatedText';
 import { MarkdownText } from '@/components/MarkdownText';
 import { NameText } from '@/components/NameText';
 import { MiniCalendar } from '@/components/MiniCalendar';
+import { MobileOfflineQueuePanel } from '@/components/MobileOfflineQueuePanel';
 import { useDoctorIdentity, useDoctorAppointments, useDoctorProfile, useDoctorFinance, useDoctorNotifications } from '@/hooks/queries/doctorQueries';
 import { useUpdateAppointmentStatus, useChangeAppointmentMode } from '@/hooks/mutations/doctorMutations';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -175,7 +177,20 @@ export default function AppointmentsScreen() {
   const aptKey = (apt: any, index: number) => String(apt?.aid ?? apt?.id ?? apt?._id ?? index);
   const aptPatientName = (apt: any) =>
     apt?.patient?.user?.name ?? apt?.patient?.name ?? apt?.patientName ?? apt?.user?.name ?? undefined;
-  const aptPatientImage = (apt: any) => apt?.patient?.user?.profileImageUrl ?? apt?.patient?.user?.profile_image_url ?? apt?.patient?.profileImageUrl ?? apt?.patient?.profile_image_url ?? apt?.user?.profileImageUrl ?? apt?.user?.profile_image_url ?? undefined;
+  const aptPatientImage = (apt: any) => {
+    const raw =
+      apt?.patient?.user?.profileImageUrl ??
+      apt?.patient?.user?.profile_image_url ??
+      apt?.patient?.profileImageUrl ??
+      apt?.patient?.profile_image_url ??
+      apt?.patient_avatar ??
+      apt?.patient_image ??
+      apt?.user?.profileImageUrl ??
+      apt?.user?.profile_image_url ??
+      '';
+    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    return trimmed || undefined;
+  };
 
   const isInClinicMode = (apt: any) =>
     ['offline', 'clinic', 'in-person', 'in_person'].includes(String(apt?.mode || '').toLowerCase());
@@ -397,37 +412,50 @@ export default function AppointmentsScreen() {
 
         {!normalizedSearch && (
           <>
-            {/* Dashboard Banner matching Patient App with Patient Image */}
-            <TouchableOpacity
-              style={styles.bannerCard}
-              onPress={() => setActiveTab('today')}
-              activeOpacity={0.9}
-            >
-              <View style={styles.bannerGlow} />
-              <View style={styles.bannerLeftCol}>
-                <View style={styles.bannerBadge}>
-                  <View style={styles.bannerBadgeDot} />
-                  <Text style={styles.bannerBadgeText}>TODAY&apos;S CLINIC</Text>
+            {/* Doctor Banner with Embedded In-Clinic OPD Queue */}
+            <View style={styles.bannerWrapper}>
+              <TouchableOpacity
+                style={[styles.bannerCard, { marginBottom: 0, borderWidth: 0, shadowOpacity: 0, elevation: 0 }]}
+                onPress={() => setActiveTab('today')}
+                activeOpacity={0.9}
+              >
+                <View style={styles.bannerGlow} />
+                <View style={styles.bannerLeftCol}>
+                  <View style={styles.bannerBadge}>
+                    <View style={styles.bannerBadgeDot} />
+                    <Text style={styles.bannerBadgeText}>TODAY&apos;S CLINIC</Text>
+                  </View>
+                  <Text style={styles.bannerHeadline}>Patient Care{'\n'}&amp; OPD Queue</Text>
+                  <Text style={styles.bannerSubtext}>
+                    {aptsData.today.length} scheduled today • {aptsData.pending.length} pending
+                  </Text>
+                  <View style={styles.bannerCta}>
+                    <Text style={styles.bannerCtaText}>View Queue</Text>
+                    <ArrowRight size={14} color="#FFFFFF" style={{ marginLeft: 5 }} />
+                  </View>
                 </View>
-                <Text style={styles.bannerHeadline}>Patient Care{'\n'}&amp; OPD Queue</Text>
-                <Text style={styles.bannerSubtext}>
-                  {aptsData.today.length} scheduled today • {aptsData.pending.length} pending
-                </Text>
-                <View style={styles.bannerCta}>
-                  <Text style={styles.bannerCtaText}>View Queue</Text>
-                  <ArrowRight size={14} color="#FFFFFF" style={{ marginLeft: 5 }} />
-                </View>
-              </View>
 
-              <View style={styles.bannerRightCol}>
-                <View style={styles.bannerDoctorCircleBg} />
-                <Image
-                  source={require('../../../assets/images/indian_patient_banner.png')}
-                  style={styles.bannerDoctorPhoto}
-                  resizeMode="contain"
+                <View style={styles.bannerRightCol}>
+                  <View style={styles.bannerDoctorCircleBg} />
+                  <Image
+                    source={require('../../../assets/images/indian_patient_banner.png')}
+                    style={styles.bannerDoctorPhoto}
+                    resizeMode="contain"
+                  />
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.bannerOpdInner}>
+                <MobileOfflineQueuePanel
+                  embedded
+                  getToken={getToken}
+                  onQueueChanged={() => {
+                    void refetchApts();
+                    void refetchFinance();
+                  }}
                 />
               </View>
-            </TouchableOpacity>
+            </View>
 
             <View style={styles.overviewCard}>
               <View style={styles.overviewTopRow}>
@@ -655,7 +683,12 @@ export default function AppointmentsScreen() {
                 <View style={styles.cardHeader}>
                   <View style={styles.avatar}>
                     {aptPatientImage(apt) ? (
-                      <Image source={{ uri: aptPatientImage(apt) }} style={styles.avatarImage} />
+                      <ExpoImage
+                        source={{ uri: aptPatientImage(apt) }}
+                        style={styles.avatarImage}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                      />
                     ) : (
                       <User size={22} color={COLORS.primary} />
                     )}
@@ -1000,6 +1033,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
   },
 
+  bannerWrapper: {
+    borderRadius: 24,
+    backgroundColor: '#EAF0FB',
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#DCE7F7',
+    overflow: 'hidden',
+    shadowColor: '#1E293B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  bannerOpdInner: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+  },
   bannerCard: {
     borderRadius: 24,
     backgroundColor: '#EAF0FB',

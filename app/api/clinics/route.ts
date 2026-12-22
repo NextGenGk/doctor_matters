@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { cacheGetOrSet } from '@/lib/cache';
+import { DoctorCacheKeys } from '@/lib/cache/keys';
 
 export const revalidate = 120;
 
@@ -14,7 +16,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
-      clinics: clinics || [],
+      clinics,
       timestamp: new Date().toISOString()
     }, {
       headers: {
