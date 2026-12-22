@@ -17,6 +17,10 @@ const isPublicRoute = createRouteMatcher([
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
+  if (!req.nextUrl.pathname.startsWith('/api')) {
+    return NextResponse.redirect('https://aurasutra.org/', 308);
+  }
+
   try {
     if (!isPublicRoute(req)) {
       await auth();

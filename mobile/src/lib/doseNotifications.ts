@@ -119,7 +119,8 @@ function isGranted(status: import('expo-notifications').NotificationPermissionsS
   if (!n) return false;
 
   return (
-    status.granted ||
+    status.status === 'granted' ||
+    Boolean((status as { granted?: boolean }).granted) ||
     status.ios?.status === n.IosAuthorizationStatus.PROVISIONAL
   );
 }

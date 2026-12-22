@@ -208,6 +208,7 @@ export default function DoctorProfileScreen() {
   const [isVerified, setIsVerified] = useState(false);
   const [verificationRequested, setVerificationRequested] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [agreeLegal, setAgreeLegal] = useState(false);
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [showPrefixPicker, setShowPrefixPicker] = useState(false);
 
@@ -237,6 +238,40 @@ export default function DoctorProfileScreen() {
       setSigningOut(false);
       showToast('Failed to log out', undefined, 'error');
     }
+  };
+
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const performDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      const token = await getToken();
+      const response = await fetchWithAuth('/api/doctor/account', token, {
+        method: 'DELETE',
+      });
+      const data = await response.json();
+      if (!response.ok || !data?.success) {
+        showAlert('Deletion Failed', data?.error || 'Could not delete your account. Please try again.');
+        setDeletingAccount(false);
+        return;
+      }
+      await signOut();
+      router.replace('/sign-in');
+    } catch {
+      showAlert('Network Error', 'Please check your connection and try again.');
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    showConfirm(
+      'Delete Account',
+      'This will permanently delete your login and personal contact details. Legally required clinical, prescription, and payout records are retained in de-identified form. Continue?',
+      performDeleteAccount,
+      'Delete Account',
+      'Cancel',
+      true
+    );
   };
 
   const handleLogout = () => {
@@ -925,8 +960,32 @@ export default function DoctorProfileScreen() {
             </View>
           </View>
 
+          <View style={{ backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', borderRadius: 12, padding: 14, marginBottom: 14 }}>
+            <Text style={{ fontSize: 12, color: '#92400E', lineHeight: 18 }}>
+              <Text style={{ fontWeight: '700' }}>Intermediary Notice (Sec. 79 IT Act, 2000): </Text>
+              AuraSutra acts solely as a technology intermediary. All clinical consultations, diagnoses, prescriptions, and patient outcomes are strictly between you (the independent practitioner) and the patient.
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 16 }}
+            onPress={() => setAgreeLegal(!agreeLegal)}
+            activeOpacity={0.8}
+          >
+            <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: agreeLegal ? COLORS.primary : '#9CA3AF', backgroundColor: agreeLegal ? COLORS.primary : '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
+              {agreeLegal && <Check size={14} color="#FFFFFF" strokeWidth={3} />}
+            </View>
+            <Text style={{ flex: 1, fontSize: 12, color: '#4B5563', lineHeight: 18 }}>
+              I consent under the DPDP Act, 2023 to process my practitioner &amp; payout details, accept essential session storage/cookies, and acknowledge my sole clinical responsibility toward patients.
+            </Text>
+          </TouchableOpacity>
+
           <View style={styles.footer}>
-            <TouchableOpacity style={styles.saveButton} onPress={handleProfileSubmit} disabled={saving}>
+            <TouchableOpacity
+              style={[styles.saveButton, (!agreeLegal || saving) && { opacity: 0.5 }]}
+              onPress={handleProfileSubmit}
+              disabled={!agreeLegal || saving}
+            >
               {saving ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.saveButtonText}><TranslatedText>Save Profile Info</TranslatedText></Text>}
             </TouchableOpacity>
           </View>
@@ -1000,12 +1059,40 @@ export default function DoctorProfileScreen() {
 
           </View>
 
+          <Text style={styles.groupHeader}><TranslatedText>LEGAL & PRIVACY</TranslatedText></Text>
+          <View style={styles.cardGroup}>
+            <TouchableOpacity
+              style={styles.menuRow}
+              onPress={() => Linking.openURL('https://www.aurasutra.org/privacy-policy')}
+            >
+              <Text style={styles.menuRowText}><TranslatedText>Doctor Privacy Policy</TranslatedText></Text>
+              <ChevronRight size={18} color={COLORS.gray} />
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <TouchableOpacity
+              style={styles.menuRow}
+              onPress={() => Linking.openURL('https://www.aurasutra.org/delete-account')}
+            >
+              <Text style={styles.menuRowText}><TranslatedText>Account Deletion Information</TranslatedText></Text>
+              <ChevronRight size={18} color={COLORS.gray} />
+            </TouchableOpacity>
+          </View>
+
           <Text style={styles.groupHeader}><TranslatedText>SESSION</TranslatedText></Text>
           <View style={styles.cardGroup}>
-            <TouchableOpacity style={styles.logoutRow} onPress={handleLogout} disabled={signingOut}>
+            <TouchableOpacity style={styles.logoutRow} onPress={handleLogout} disabled={signingOut || deletingAccount}>
               <LogOut size={20} color="#FFFFFF" />
               <Text style={styles.logoutRowText}><TranslatedText>Log Out</TranslatedText></Text>
               {signingOut && <ActivityIndicator size="small" color={COLORS.white} />}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.logoutRow, { marginTop: 10, backgroundColor: '#991B1B' }]}
+              onPress={handleDeleteAccount}
+              disabled={signingOut || deletingAccount}
+            >
+              <Trash2 size={20} color="#FFFFFF" />
+              <Text style={styles.logoutRowText}><TranslatedText>Delete Account</TranslatedText></Text>
+              {deletingAccount && <ActivityIndicator size="small" color={COLORS.white} />}
             </TouchableOpacity>
           </View>
 

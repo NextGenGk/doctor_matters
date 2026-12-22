@@ -103,7 +103,6 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow this app to use your location to help patients find your clinic.",
           "locationWhenInUsePermission": "Allow this app to use your location to fill your clinic address so patients can find you."
         }
       ]
