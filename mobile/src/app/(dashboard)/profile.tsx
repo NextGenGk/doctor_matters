@@ -10,7 +10,7 @@ import { TranslatedText } from '@/components/TranslatedText';
 import { useLanguage } from '@/lib/LanguageContext';
 import { parseClinicGeo, formatClinicGeo, latLngToTile, googleTileUrl, isValidLatitude, isValidLongitude, type ClinicLocation } from '@/lib/clinicGeo';
 import { fetchWithAuth } from '@/lib/fetchWithAuth';
-import { registerPushNotifications } from '@/lib/pushNotifications';
+import { registerPushNotifications, unregisterPushNotifications } from '@/lib/pushNotifications';
 import { 
   useDoctorProfile, 
   useDoctorFinance, 
@@ -232,6 +232,7 @@ export default function DoctorProfileScreen() {
   const performLogout = async () => {
     setSigningOut(true);
     try {
+      await unregisterPushNotifications(getToken);
       await signOut();
       router.replace('/sign-in');
     } catch {

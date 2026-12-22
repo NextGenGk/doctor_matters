@@ -131,6 +131,22 @@ export async function sendPushToTokens(tokens: string[], message: PushMessage): 
     return tickets;
 }
 
+export async function hasPushTokens(uid: string): Promise<boolean> {
+    if (!uid) return false;
+    try {
+        const rows = await sql<{ token: string }[]>`
+            SELECT token
+            FROM push_tokens
+            WHERE uid = ${uid}
+            LIMIT 1
+        `;
+        return rows.length > 0;
+    } catch (error) {
+        console.error('[push] failed to check push tokens:', error);
+        return false;
+    }
+}
+
 export async function sendPushToUid(uid: string, message: PushMessage): Promise<ExpoTicket[]> {
     if (!uid) return [];
     try {

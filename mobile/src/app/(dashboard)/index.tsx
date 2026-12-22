@@ -17,6 +17,29 @@ import { useAuth } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import { COLORS, FONTS } from '@/constants/theme';
 import { useCall } from '@/components/CallProvider';
+import { getApiBaseUrl } from '@/lib/fetchWithAuth';
+
+function PatientAvatar({ uri }: { uri?: string }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [uri]);
+
+  if (!uri || failed) {
+    return <User size={22} color={COLORS.primary} />;
+  }
+
+  return (
+    <ExpoImage
+      source={{ uri }}
+      style={styles.avatarImage}
+      contentFit="cover"
+      cachePolicy={uri.startsWith('data:') ? 'none' : 'memory-disk'}
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export default function AppointmentsScreen() {
   const router = useRouter();

@@ -21,6 +21,7 @@ import { LanguageProvider } from '@/lib/LanguageContext';
 import { NotificationProvider } from '@/lib/NotificationContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { CallProvider } from '@/components/CallProvider';
+import AnimatedSplash from '@/components/AnimatedSplash';
 import { COLORS } from '@/constants/theme';
 
 const queryClient = new QueryClient({
@@ -65,15 +66,12 @@ const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
 if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
 
-function GlobalStatusBar() {
+function GlobalStatusBar({ hideOverlay }: { hideOverlay?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <>
       <ExpoStatusBar style="light" />
-      {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" />
-      )}
-      {insets.top > 0 && (
+      {!hideOverlay && insets.top > 0 && (
         <View
           pointerEvents="none"
           style={{
@@ -89,23 +87,6 @@ function GlobalStatusBar() {
         />
       )}
     </>
-  );
-}
-
-function BrandedLaunchScreen() {
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.primary }}>
-      <ExpoStatusBar style="light" />
-      {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" />
-      )}
-      <Image
-        source={require('../../assets/images/splash-icon.png')}
-        style={{ width: 160, height: 160, marginBottom: 20 }}
-        resizeMode="contain"
-      />
-      <ActivityIndicator size="large" color="#FFFFFF" />
-    </View>
   );
 }
 
@@ -162,12 +143,22 @@ function RootLayoutNav() {
   }, []);
 
   useEffect(() => {
-    try {
-      StatusBar.setBarStyle('light-content', true);
-    } catch {
-      // ignore if native status bar is unavailable
-    }
-  }, [segments]);
+    if (__DEV__) return;
+    const applyOtaUpdate = async () => {
+      try {
+        const Updates = require('expo-updates') as typeof import('expo-updates');
+        if (!Updates.isEnabled) return;
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (e) {
+        console.log('[OTA] update check failed', e);
+      }
+    };
+    void applyOtaUpdate();
+  }, []);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -198,6 +189,7 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
+  const [splashDone, setSplashDone] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
@@ -224,15 +216,21 @@ export default function RootLayout() {
     );
   }
 
-  if (!publishableKey) {
+  if (!fontsLoaded && !fontError) {
+    content = (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0' }}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  } else if (!publishableKey) {
     // Clerk publishable key is missing — this happens when the app is built
     // without EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY baked in (e.g. a production
     // EAS build where the secret was not set). Show a clear error rather than
     // rendering <Slot /> which would call useAuth() outside <ClerkProvider>
     // and crash with an opaque "useAuth can only be used within ClerkProvider" error.
-    return (
+    content = (
       <SafeAreaProvider>
-        <GlobalStatusBar />
+        <GlobalStatusBar hideOverlay={!splashDone} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0', padding: 32 }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#030315', marginBottom: 8, textAlign: 'center' }}>
             Configuration Error
@@ -244,10 +242,8 @@ export default function RootLayout() {
         </View>
       </SafeAreaProvider>
     );
-  }
-
-  return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#F2F1F0' }}>
+  } else {
+    content = (
       <SafeAreaProvider>
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
@@ -263,8 +259,15 @@ export default function RootLayout() {
           </QueryClientProvider>
           <Toast topOffset={50} />
         </ErrorBoundary>
-        <GlobalStatusBar />
+        <GlobalStatusBar hideOverlay={!splashDone} />
       </SafeAreaProvider>
+    );
+  }
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#F2F1F0' }}>
+      {content}
+      {!splashDone && <AnimatedSplash onDone={() => setSplashDone(true)} />}
     </GestureHandlerRootView>
   );
 }

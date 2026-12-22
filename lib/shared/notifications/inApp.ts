@@ -1,5 +1,5 @@
 import sql from '@/lib/db';
-import { sendPushToUid } from './push';
+import { hasPushTokens, sendPushToUid } from './push';
 
 export const PATIENT_PUSH_CHANNEL = 'patient-updates-v2';
 export const DOCTOR_PUSH_CHANNEL = 'doctor-updates-v2';
@@ -176,6 +176,12 @@ export async function dispatchNotificationPush(
     const metadata = notification.metadata || {};
     const resolvedChannel = channelId
         || (typeof metadata.push_channel === 'string' ? metadata.push_channel : PATIENT_PUSH_CHANNEL);
+
+    // Do not consume the one-shot push claim before the recipient has a
+    // registered device. Notifications raised before first token registration
+    // must stay eligible for a later retry instead of being marked dispatched.
+    if (!(await hasPushTokens(notification.uid))) return;
+
     const claimed = await claimPushDispatch(sql, notification.notification_id, resolvedChannel);
     if (!claimed) return;
 
@@ -217,6 +223,28 @@ export async function notifyOnce(
         await dispatchNotificationPush(result.notification, input.pushChannelId);
     }
     return result;
+}
+
+// Notifications raised before a device registers its push token were left with
+// no claim and no delivery. Flush the recent ones once a token becomes known.
+export async function flushPendingPushes(uid: string, limit = 5): Promise<void> {
+    const rows = await sql<NotificationRow[]>`
+        SELECT *
+        FROM notifications
+        WHERE uid = ${uid}
+          AND metadata ? 'event_key'
+          AND COALESCE(metadata ->> ${PUSH_DISPATCHED_AT_KEY}::text, '') = ''
+          AND created_at >= NOW() - interval '24 hours'
+        ORDER BY created_at DESC
+        LIMIT ${limit}
+    `;
+    for (const notification of rows.reverse()) {
+        try {
+            await dispatchNotificationPush(notification);
+        } catch (error) {
+            console.warn('[notifications] pending push flush failed:', error);
+        }
+    }
 }
 
 export async function notifyMany(

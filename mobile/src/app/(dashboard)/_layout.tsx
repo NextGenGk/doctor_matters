@@ -2,8 +2,6 @@ import BottomNav from '@/components/BottomNav';
 import { Tabs, useRouter } from 'expo-router';
 import { Home, Users, Pill, Wallet, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Platform, StatusBar } from 'react-native';
-import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { COLORS } from '@/constants/theme';
 import { getHeaderOptions } from '@/components/HeaderOptions';
 

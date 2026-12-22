@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { requireDoctor } from '@/lib/authz';
+import { flushPendingPushes } from '@/lib/shared/notifications/inApp';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,10 @@ export async function POST(request: NextRequest) {
                 device_name = EXCLUDED.device_name,
                 updated_at = NOW()
         `;
+
+        void flushPendingPushes(auth.data.uid).catch((flushError) => {
+            console.warn('[doctor/push-tokens POST] pending push flush failed:', flushError);
+        });
 
         return NextResponse.json({ success: true });
     } catch (error) {
