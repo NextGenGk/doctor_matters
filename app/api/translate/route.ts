@@ -19,6 +19,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, result: text });
     }
 
+    const hash = createHash('sha256')
+      .update(JSON.stringify({ text, sourceLocale: sourceLocale || 'en', targetLocale, type }))
+      .digest('hex');
+    const cacheKey = DoctorCacheKeys.translate(hash);
+    const cached = await cacheGet(cacheKey);
+    if (cached !== null) {
+      return NextResponse.json({ success: true, result: cached });
+    }
+
     const lingoApiKey = process.env.LINGODOTDEV_API_KEY;
     if (!lingoApiKey) {
       return NextResponse.json(
