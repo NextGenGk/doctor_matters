@@ -66,15 +66,12 @@ const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
 if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
 
-function GlobalStatusBar() {
+function GlobalStatusBar({ hideOverlay }: { hideOverlay?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <>
       <ExpoStatusBar style="light" />
-      {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" />
-      )}
-      {insets.top > 0 && (
+      {!hideOverlay && insets.top > 0 && (
         <View
           pointerEvents="none"
           style={{
@@ -90,24 +87,6 @@ function GlobalStatusBar() {
         />
       )}
     </>
-  );
-}
-
-function GlobalStatusBar({ hideOverlay }: { hideOverlay?: boolean }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.primary }}>
-      <ExpoStatusBar style="light" />
-      {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" />
-      )}
-      <Image
-        source={require('../../assets/images/splash-icon.png')}
-        style={{ width: 160, height: 160, marginBottom: 20 }}
-        resizeMode="contain"
-      />
-      <ActivityIndicator size="large" color="#FFFFFF" />
-    </View>
   );
 }
 
@@ -251,7 +230,7 @@ export default function RootLayout() {
     // and crash with an opaque "useAuth can only be used within ClerkProvider" error.
     content = (
       <SafeAreaProvider>
-        <GlobalStatusBar />
+        <GlobalStatusBar hideOverlay={!splashDone} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0', padding: 32 }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#030315', marginBottom: 8, textAlign: 'center' }}>
             Configuration Error
@@ -263,10 +242,8 @@ export default function RootLayout() {
         </View>
       </SafeAreaProvider>
     );
-  }
-
-  return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#F2F1F0' }}>
+  } else {
+    content = (
       <SafeAreaProvider>
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
@@ -282,7 +259,7 @@ export default function RootLayout() {
           </QueryClientProvider>
           <Toast topOffset={50} />
         </ErrorBoundary>
-        <GlobalStatusBar />
+        <GlobalStatusBar hideOverlay={!splashDone} />
       </SafeAreaProvider>
     );
   }
