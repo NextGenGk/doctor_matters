@@ -1,6 +1,6 @@
 import BottomNav from '@/components/BottomNav';
 import { Tabs, useRouter } from 'expo-router';
-import { Home, Users, Pill, Banknote, User } from 'lucide-react-native';
+import { Home, Users, Pill, Wallet, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/theme';
 import { getHeaderOptions } from '@/components/HeaderOptions';
@@ -12,6 +12,10 @@ export default function TabLayout() {
   
   return (
     <>
+    <ExpoStatusBar style="light" />
+    {Platform.OS === 'android' && (
+      <StatusBar barStyle="light-content" />
+    )}
     <Tabs 
       screenOptions={{
         ...getHeaderOptions(router),
@@ -70,7 +74,7 @@ export default function TabLayout() {
           title: 'Wallet',
           headerShown: false,
           tabBarIcon: ({ color, size, focused }) => (
-            <Banknote color={focused ? COLORS.primary : color} size={size - 2} strokeWidth={focused ? 3 : 2} />
+            <Wallet color={focused ? COLORS.primary : color} size={size - 2} strokeWidth={focused ? 3 : 2} />
           ),
           tabBarLabel: 'Wallet',
         }}

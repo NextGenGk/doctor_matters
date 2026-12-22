@@ -10,41 +10,57 @@ import {
 import type { AuthToken } from '@aurasutra/doctor-shared';
 import { checkDoctorProfileComplete } from '../../lib/profile-utils';
 
-export function useDoctorIdentity(token: AuthToken) {
-  return useQuery({
-    queryKey: ['doctorIdentity', token],
-    queryFn: async () => {
+let profileFetchInflight: Promise<any> | null = null;
+let profileFetchCached: { data: any; expiresAt: number } | null = null;
+
+async function fetchDoctorProfileShared(token: AuthToken) {
+  if (profileFetchCached && Date.now() < profileFetchCached.expiresAt) {
+    return profileFetchCached.data;
+  }
+  if (!profileFetchInflight) {
+    profileFetchInflight = (async () => {
       const res = await fetchWithAuth('/api/doctor/profile', token);
-      const data = await res.json();
-      // A patient account is refused by the server. Flag it explicitly so the app can
-      // sign them out instead of sitting on a permanent loading state.
+      const data = await res.json().catch(() => ({}));
       if (res.status === 403 || data.code === 'ROLE_MISMATCH') {
         throw Object.assign(new Error(data.error || 'This account cannot access the doctor portal.'), {
           code: 'ROLE_MISMATCH',
         });
       }
+      if (!res.ok || data?.success === false) {
+        throw new Error(data.message || data.error || `Failed to load profile (${res.status})`);
+      }
+      profileFetchCached = { data, expiresAt: Date.now() + 10_000 };
+      return data;
+    })().finally(() => {
+      profileFetchInflight = null;
+    });
+  }
+  return profileFetchInflight;
+}
+
+export function useDoctorIdentity(token: AuthToken) {
+  return useQuery({
+    queryKey: ['doctorIdentity'],
+    queryFn: async () => {
+      const data = await fetchDoctorProfileShared(token);
       if (!data.success) throw new Error('Failed to fetch identity');
-      return { 
-        did: data.doctor?.did, 
-        uid: data.user?.uid, 
-        name: data.user?.name, 
+      return {
+        did: data.doctor?.did,
+        uid: data.user?.uid,
+        name: data.user?.name,
         specialization: data.doctor?.specialization?.[0] || ''
       };
     },
     enabled: !!token,
+    staleTime: 60_000,
   });
 }
 
 export function useDoctorProfile(uid: string | null, token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorProfile', uid, token],
+    queryKey: ['doctorProfile', uid || 'self'],
     queryFn: async () => {
-      // The API resolves the profile from the Clerk session, so no uid is sent.
-      const res = await fetchWithAuth('/api/doctor/profile', token);
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || data.error || 'Failed to load profile');
-      }
+      const data = await fetchDoctorProfileShared(token);
       return {
         user: data.user || { name: '', email: '', phone: '', profile_image_url: '' },
         doctor: data.doctor || {
@@ -68,13 +84,14 @@ export function useDoctorProfile(uid: string | null, token: AuthToken) {
       };
     },
     enabled: !!token, // uid can be null if we use token
+    staleTime: 60_000,
   });
 }
 
 
 export function useDoctorNotifications(token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorNotifications', token],
+    queryKey: ['doctorNotifications'],
     queryFn: async () => {
       try {
         const res = await fetchWithAuth('/api/doctor/notifications', token);
@@ -87,12 +104,13 @@ export function useDoctorNotifications(token: AuthToken) {
       }
     },
     enabled: !!token,
-    refetchInterval: 30000,
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
   });
 }
 export function useDoctorClinics(token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorClinics', token],
+    queryKey: ['doctorClinics'],
     queryFn: async () => {
       try {
         const res = await fetchWithAuth('/api/doctor/clinics', token);
@@ -103,6 +121,7 @@ export function useDoctorClinics(token: AuthToken) {
       }
     },
     enabled: !!token,
+    staleTime: 120_000,
   });
 }
 
@@ -245,26 +264,22 @@ export function useDoctorAppointments(uid: string | null, token: AuthToken, hasA
       return normalizeAppointments(data?.appointments ?? data?.data ?? data);
     },
     enabled: !!token && !!uid,
-    refetchInterval: 20000,
+    staleTime: 5_000,
+    refetchInterval: hasActiveCall ? false : 10_000,
+    refetchOnWindowFocus: true,
   });
 }
 
 export function useDoctorFinance(uid: string | null, token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorFinance', uid, token],
+    queryKey: ['doctorFinance', uid || 'self'],
     queryFn: async () => {
-      const [profileRes, bankRes, financeRes] = await Promise.all([
-        fetchWithAuth('/api/doctor/profile', token),
+      const [profileData, bankRes, financeRes] = await Promise.all([
+        fetchDoctorProfileShared(token),
         fetchWithAuth('/api/doctor/bank-details', token).catch(() => null),
         fetchWithAuth('/api/doctor/finance', token).catch(() => null),
       ]);
 
-      if (!profileRes.ok) {
-        const body = await profileRes.json().catch(() => ({}));
-        throw new Error(body.message || body.error || `Failed to load profile (${profileRes.status})`);
-      }
-
-      const profileData = await profileRes.json();
       const doctor = profileData.doctor;
       const user = profileData.user;
       const completeness = checkDoctorProfileComplete(doctor, user, { requirePayout: false });
@@ -323,23 +338,25 @@ export function useDoctorFinance(uid: string | null, token: AuthToken) {
       };
     },
     enabled: !!token,
+    staleTime: 30_000,
   });
 }
 
 export function useDoctorPatients(uid: string | null, token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorPatients', uid, token],
+    queryKey: ['doctorPatients', uid || 'self'],
     queryFn: async () => {
       const data = await apiGetDoctorPatients(API_BASE_URL, token);
       return data.patients || [];
     },
     enabled: !!token,
+    staleTime: 30_000,
   });
 }
 
 export function useDoctorPatientDetails(pid: string | null, token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorPatientDetails', pid, token],
+    queryKey: ['doctorPatientDetails', pid],
     queryFn: async () => {
       if (!pid) return null;
       const data = await apiGetDoctorPatientDetails(API_BASE_URL, token, pid);
@@ -350,23 +367,25 @@ export function useDoctorPatientDetails(pid: string | null, token: AuthToken) {
       };
     },
     enabled: !!pid && !!token,
+    staleTime: 30_000,
   });
 }
 
 export function useDoctorPrescriptions(did: string | null, token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorPrescriptions', did, token],
+    queryKey: ['doctorPrescriptions', did || 'self'],
     queryFn: async () => {
       const data = await apiGetDoctorPrescriptions(API_BASE_URL, token);
       return data.prescriptions || [];
     },
     enabled: !!token,
+    staleTime: 30_000,
   });
 }
 
 export function useDoctorPrescription(prescriptionId: string | null, token: AuthToken) {
   return useQuery({
-    queryKey: ['doctorPrescription', prescriptionId, token],
+    queryKey: ['doctorPrescription', prescriptionId],
     queryFn: async () => {
       if (!prescriptionId) return null;
       const res = await fetchWithAuth(`/api/doctor/prescriptions/${prescriptionId}`, token);
@@ -394,7 +413,7 @@ export function prescriptionStatsQueryOptions(
 ) {
   const withDoses = opts.withDoses === true;
   return {
-    queryKey: ['doctorPrescriptionStats', prescriptionId, withDoses, token] as const,
+    queryKey: ['doctorPrescriptionStats', prescriptionId, withDoses] as const,
     queryFn: async () => {
       if (!prescriptionId) return null;
       const suffix = withDoses ? '?with_doses=1' : '';
@@ -449,7 +468,7 @@ export function useDoctorWallet(
   const queryString = params.toString();
 
   return useQuery({
-    queryKey: ['doctorWallet', token, queryString],
+    queryKey: ['doctorWallet', queryString],
     queryFn: async () => {
       const getFallbackData = async () => {
         const [finRes, bankRes] = await Promise.all([
@@ -542,7 +561,7 @@ export function useDoctorWallet(
       }
     },
     enabled: !!token && enabled,
-    staleTime: 0,
-    refetchInterval: 15_000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
 }

@@ -80,6 +80,7 @@ export default function DoctorAppointmentChatScreen() {
   const queryClient = useQueryClient();
   const { session, startCall } = useCall();
   const [startingCall, setStartingCall] = useState(false);
+  const optimisticSeqRef = useRef(0);
 
   const isConfirmedStatus = (s?: string) => {
     const val = String(s || '').trim().toLowerCase();
@@ -267,9 +268,6 @@ export default function DoctorAppointmentChatScreen() {
 
   useEffect(() => {
     void fetchMessages(true);
-    pollTimerRef.current = setInterval(() => {
-      void fetchMessages(false);
-    }, 1200);
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
       queryClient.invalidateQueries({ queryKey: ['doctorAppointments'] });
@@ -285,7 +283,7 @@ export default function DoctorAppointmentChatScreen() {
     setInputContent('');
 
     // Instant optimistic message - displayed IMMEDIATELY without delay
-    const tempId = 'temp_' + Date.now();
+    const tempId = 'temp_' + (optimisticSeqRef.current += 1);
     const optimisticMessage: ChatMessage = {
       message_id: tempId,
       aid: String(aid),
@@ -469,7 +467,7 @@ export default function DoctorAppointmentChatScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor={BRAND_BLUE} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: BRAND_BLUE }} />}
       <Stack.Screen options={{ headerShown: false }} />
 

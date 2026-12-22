@@ -10,8 +10,8 @@ import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, Platform, StatusBar, Text, View, AppState } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,12 +66,15 @@ const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
 if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
 
-function GlobalStatusBar({ hideOverlay }: { hideOverlay?: boolean }) {
+function GlobalStatusBar() {
   const insets = useSafeAreaInsets();
   return (
     <>
       <ExpoStatusBar style="light" />
-      {!hideOverlay && insets.top > 0 && (
+      {Platform.OS === 'android' && (
+        <StatusBar barStyle="light-content" />
+      )}
+      {insets.top > 0 && (
         <View
           pointerEvents="none"
           style={{
@@ -87,6 +90,24 @@ function GlobalStatusBar({ hideOverlay }: { hideOverlay?: boolean }) {
         />
       )}
     </>
+  );
+}
+
+function GlobalStatusBar({ hideOverlay }: { hideOverlay?: boolean }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.primary }}>
+      <ExpoStatusBar style="light" />
+      {Platform.OS === 'android' && (
+        <StatusBar barStyle="light-content" />
+      )}
+      <Image
+        source={require('../../assets/images/splash-icon.png')}
+        style={{ width: 160, height: 160, marginBottom: 20 }}
+        resizeMode="contain"
+      />
+      <ActivityIndicator size="large" color="#FFFFFF" />
+    </View>
   );
 }
 
@@ -124,6 +145,24 @@ function RootLayoutNav() {
   }, [router]);
 
   // OTA: pick up published JS/asset updates on launch (no-op in dev / missing native module).
+  useEffect(() => {
+    if (__DEV__) return;
+    const applyOtaUpdate = async () => {
+      try {
+        const Updates = require('expo-updates') as typeof import('expo-updates');
+        if (!Updates.isEnabled) return;
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (e) {
+        console.log('[OTA] update check failed', e);
+      }
+    };
+    void applyOtaUpdate();
+  }, []);
+
   useEffect(() => {
     if (__DEV__) return;
     const applyOtaUpdate = async () => {
@@ -184,7 +223,19 @@ export default function RootLayout() {
     SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
   }, []);
 
-  let content: any;
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0' }}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
 
   if (!fontsLoaded && !fontError) {
     content = (
@@ -200,7 +251,7 @@ export default function RootLayout() {
     // and crash with an opaque "useAuth can only be used within ClerkProvider" error.
     content = (
       <SafeAreaProvider>
-        <GlobalStatusBar hideOverlay={!splashDone} />
+        <GlobalStatusBar />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2F1F0', padding: 32 }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#030315', marginBottom: 8, textAlign: 'center' }}>
             Configuration Error
@@ -212,8 +263,10 @@ export default function RootLayout() {
         </View>
       </SafeAreaProvider>
     );
-  } else {
-    content = (
+  }
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#F2F1F0' }}>
       <SafeAreaProvider>
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
@@ -229,7 +282,7 @@ export default function RootLayout() {
           </QueryClientProvider>
           <Toast topOffset={50} />
         </ErrorBoundary>
-        <GlobalStatusBar hideOverlay={!splashDone} />
+        <GlobalStatusBar />
       </SafeAreaProvider>
     );
   }

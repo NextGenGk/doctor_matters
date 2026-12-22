@@ -38,10 +38,10 @@ export default function Footer() {
           <h4 className="text-xs md:text-sm font-black tracking-widest text-white uppercase"><TranslatedText>Platform</TranslatedText></h4>
           <ul className="space-y-2.5 text-xs md:text-sm font-semibold">
             {[
-              { label: 'Platform Features', href: '#features' },
-              { label: 'Interactive Suite', href: '#suite' },
-              { label: 'Dr. Manas AI Guide', href: '#faq' },
-              { label: 'Security Standards', href: '#competitors' },
+              { label: 'AuraSutra Home', href: 'https://www.aurasutra.org/' },
+              { label: 'Download App', href: 'https://www.aurasutra.org/#download-app' },
+              { label: 'About Us', href: '/about' },
+              { label: 'Contact Support', href: '/contact' },
             ].map((item) => (
               <li key={item.label}>
                 <a href={item.href} className="text-blue-300 hover:text-white transition-colors">
@@ -83,7 +83,7 @@ export default function Footer() {
             </li>
             <li className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-blue-400 shrink-0" />
-              <a href="tel:+919770075755" className="hover:text-white transition-colors">+91 9770075755</a>
+              <a href="tel:+919039617893" className="hover:text-white transition-colors">+91 9039617893</a>
             </li>
             <li className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-blue-400 shrink-0" />
@@ -129,7 +129,7 @@ export default function Footer() {
             rel="noopener noreferrer"
             className="text-white hover:text-white/85 transition-colors"
           >
-            FrequnSync
+            FrequnSync Genz
           </a>
           {' '}Product. <TranslatedText>All rights reserved.</TranslatedText>
         </p>

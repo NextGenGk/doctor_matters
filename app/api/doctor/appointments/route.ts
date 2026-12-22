@@ -5,6 +5,14 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { requireDoctor, requireOwnAppointment } from '@/lib/authz';
 import { closeOpenCallForAppointment, hasOpenCallForAppointment } from '@/lib/callSessions';
 import { notifyOnce, PATIENT_PUSH_CHANNEL, DOCTOR_PUSH_CHANNEL } from '@/lib/shared/notifications/inApp';
+import {
+    assignOfflineTokenInTx,
+    formatTokenNumber,
+    getServiceDateInTimezone,
+    recomputeQueuePositionsAndEtasInTx,
+    recordQueueAudit,
+    releaseOfflineTokenOnCancelInTx,
+} from '@/lib/offlineQueue';
 
 /**
  * Delegates patient/doctor in-app notification creation and Expo push to the
@@ -105,7 +113,8 @@ export async function GET(request: NextRequest) {
         // cross-region round trip on every appointment refresh.
         const [patients, unreadCounts] = await Promise.all([
             sql`
-                SELECT p.pid, p.uid, u.name, u.email, u.phone, u.profile_image_url
+                SELECT p.pid, p.uid, u.name, u.email, u.phone,
+                       CASE WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL ELSE u.profile_image_url END AS profile_image_url
                 FROM patients p JOIN users u ON p.uid = u.uid
                 WHERE p.pid = ANY(${patientIds}::uuid[])
             `,
@@ -120,19 +129,26 @@ export async function GET(request: NextRequest) {
             `,
         ]);
         const unreadMap = new Map((unreadCounts || []).map((r: any) => [r.aid, Number(r.count)]));
+        const patientMap = new Map((patients || []).map((p: any) => [p.pid, p]));
 
-        const enrichedAppointments = allAppointments.map((apt: any) => ({
-            ...apt, complaint_description: apt.chief_complaint, payment_status: apt.payment_status,
-            callAvailable: Boolean(apt.call_available), callOpensAt: apt.call_opens_at, serverTime: apt.server_time,
-            unread_messages_count: unreadMap.get(apt.aid) || 0, unreadMessagesCount: unreadMap.get(apt.aid) || 0,
-            patient: (() => {
-                const p = patients?.find(pat => pat.pid === apt.pid);
-                return p ? { pid: p.pid, uid: p.uid, user: { name: p.name, email: p.email, phone: p.phone, profile_image_url: p.profile_image_url } } : null;
-            })()
-        }));
+        const enrichedAppointments = allAppointments.map((apt: any) => {
+            const p = patientMap.get(apt.pid);
+            return {
+                ...apt,
+                complaint_description: apt.chief_complaint,
+                payment_status: apt.payment_status,
+                callAvailable: Boolean(apt.call_available),
+                callOpensAt: apt.call_opens_at,
+                serverTime: apt.server_time,
+                unread_messages_count: unreadMap.get(apt.aid) || 0,
+                unreadMessagesCount: unreadMap.get(apt.aid) || 0,
+                patient: p
+                    ? { pid: p.pid, uid: p.uid, user: { name: p.name, email: p.email, phone: p.phone, profile_image_url: p.profile_image_url } }
+                    : null,
+            };
+        });
 
-        const now = new Date();
-        const todayString = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
+        const todayString = getServiceDateInTimezone('Asia/Kolkata');
         const toDateStr = (d: any): string => d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10);
 
         // `pending`/`confirmed`/`completed`/`cancelled` are buckets by LIFECYCLE
@@ -295,6 +311,19 @@ export async function PATCH(request: NextRequest) {
         // Status change
         if (!status) return NextResponse.json({ error: 'Status or mode required' }, { status: 400 });
 
+        if (existing.status === 'completed' && status === 'completed') {
+            return NextResponse.json(
+                { success: false, code: 'ALREADY_COMPLETED', error: 'Consultation is already marked completed.' },
+                { status: 409 }
+            );
+        }
+        if (existing.status === 'cancelled' && status !== 'cancelled') {
+            return NextResponse.json(
+                { success: false, code: 'INVALID_TRANSITION', error: 'Cancelled appointments cannot be reactivated.' },
+                { status: 409 }
+            );
+        }
+
         const nowIso = new Date().toISOString();
         let callEndedAt: string | null = null;
         let durationMinutes: number | null = null;
@@ -315,16 +344,72 @@ export async function PATCH(request: NextRequest) {
         }
 
         let data: any;
+        let assignedTokenInfo = null as { tokenNumber: number; queuePosition: number; estimatedStartAt: string | null } | null;
         try {
-            [data] = await sql`
-                UPDATE appointments
-                SET status = ${status},
-                    call_ended_at = COALESCE(${callEndedAt}, call_ended_at),
-                    duration_minutes = COALESCE(${durationMinutes}, duration_minutes),
-                    call_duration_minutes = COALESCE(${durationMinutes}, call_duration_minutes)
-                WHERE aid = ${aid} AND did = ${auth.data.did}
-                RETURNING *
-            `;
+            data = await sql.begin(async (tx: any) => {
+                const [updated] = await tx`
+                    UPDATE appointments
+                    SET status = ${status},
+                        completed_at = CASE WHEN ${status} = 'completed' THEN COALESCE(completed_at, NOW()) ELSE completed_at END,
+                        cancelled_at = CASE WHEN ${status} = 'cancelled' THEN COALESCE(cancelled_at, NOW()) ELSE cancelled_at END,
+                        cancelled_by = CASE WHEN ${status} = 'cancelled' THEN COALESCE(cancelled_by, ${auth.data.uid}::uuid) ELSE cancelled_by END,
+                        queue_status = CASE
+                            WHEN mode = 'offline' AND ${status} = 'completed' THEN 'completed'
+                            WHEN mode = 'offline' AND ${status} = 'in_progress' THEN 'in_consultation'
+                            ELSE queue_status
+                        END,
+                        call_ended_at = COALESCE(${callEndedAt}, call_ended_at),
+                        duration_minutes = COALESCE(${durationMinutes}, duration_minutes),
+                        call_duration_minutes = COALESCE(${durationMinutes}, call_duration_minutes),
+                        updated_at = NOW()
+                    WHERE aid = ${aid} AND did = ${auth.data.did}
+                    RETURNING *
+                `;
+
+                if (updated?.mode === 'offline') {
+                    const schedDate = updated.scheduled_date instanceof Date
+                        ? updated.scheduled_date.toISOString().slice(0, 10)
+                        : String(updated.scheduled_date).slice(0, 10);
+
+                    if (status === 'confirmed') {
+                        const tok = await assignOfflineTokenInTx(tx, {
+                            aid,
+                            did: auth.data.did,
+                            scheduledDate: schedDate,
+                            scheduledTime: updated.scheduled_time,
+                            clinicId: updated.clinic_id,
+                            actorUid: auth.data.uid,
+                        });
+                        assignedTokenInfo = {
+                            tokenNumber: tok.tokenNumber,
+                            queuePosition: tok.queuePosition,
+                            estimatedStartAt: tok.estimatedStartAt,
+                        };
+                        const [refreshed] = await tx`SELECT * FROM appointments WHERE aid = ${aid} LIMIT 1`;
+                        return refreshed || updated;
+                    } else if (status === 'cancelled') {
+                        await releaseOfflineTokenOnCancelInTx(tx, {
+                            aid,
+                            did: auth.data.did,
+                            scheduledDate: schedDate,
+                            actorUid: auth.data.uid,
+                            actorRole: 'doctor',
+                        });
+                    } else if (status === 'completed') {
+                        await recomputeQueuePositionsAndEtasInTx(tx, auth.data.did, schedDate);
+                        await recordQueueAudit(tx, {
+                            did: auth.data.did,
+                            aid,
+                            actorUid: auth.data.uid,
+                            actorRole: 'doctor',
+                            action: 'consultation_completed',
+                            newValue: { status: 'completed', queue_status: 'completed' },
+                        });
+                    }
+                }
+
+                return updated;
+            });
         } catch (updateErr: any) {
             console.error('[PATCH Appointments] UPDATE appointments failed:', updateErr.message, updateErr.code);
             throw updateErr;
@@ -416,10 +501,18 @@ export async function PATCH(request: NextRequest) {
                 let doctorBody = '';
 
                 if (status === 'confirmed') {
-                    patientTitle = 'Appointment Confirmed';
-                    patientBody = docName + ' has confirmed your consultation for ' + data.scheduled_date + ' at ' + data.scheduled_time + '.';
-                    doctorTitle = 'Appointment Confirmed';
-                    doctorBody = 'You confirmed the appointment with ' + ptName + '.';
+                    if (assignedTokenInfo) {
+                        const tLabel = formatTokenNumber(assignedTokenInfo.tokenNumber);
+                        patientTitle = `Token #${tLabel} Assigned`;
+                        patientBody = `${docName} accepted your in-clinic appointment. Your Token is #${tLabel} (Queue Position ${assignedTokenInfo.queuePosition}).`;
+                        doctorTitle = `Token #${tLabel} Assigned`;
+                        doctorBody = `Confirmed offline appointment with ${ptName} — Token #${tLabel}.`;
+                    } else {
+                        patientTitle = 'Appointment Confirmed';
+                        patientBody = docName + ' has confirmed your consultation for ' + data.scheduled_date + ' at ' + data.scheduled_time + '.';
+                        doctorTitle = 'Appointment Confirmed';
+                        doctorBody = 'You confirmed the appointment with ' + ptName + '.';
+                    }
                 } else if (status === 'in_progress') {
                     patientTitle = 'Consultation Started';
                     patientBody = docName + ' has started your consultation session.';

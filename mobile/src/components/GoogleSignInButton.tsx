@@ -56,7 +56,7 @@ export function GoogleSignInButton({
 
   return (
     <TouchableOpacity
-      style={styles.button}
+      style={[styles.button, (loading || disabled) && { opacity: 0.6 }]}
       onPress={handlePress}
       activeOpacity={0.85}
       disabled={loading || disabled}
@@ -83,16 +83,11 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
-    elevation: 1,
   },
   content: {
     flexDirection: 'row',
@@ -105,7 +100,7 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: '#111827',
     fontFamily: 'DMSans_500Medium',
   },
 });

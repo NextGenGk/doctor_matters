@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { globalShowToast, globalShowAlert } from './NotificationContext';
 import * as ExpoFileSystem from 'expo-file-system';
 const FileSystem: any = ExpoFileSystem;
-import { APP_LOGO_BASE64 } from './logoBase64';
+const APP_LOGO_SRC = 'https://www.aurasutra.org/AuraSutra-LogoOnly-Transparent.png';
 
 // Lazily load expo-print so that if the native binary was built
 // before these packages were added, the JS bundle does not crash at startup.
@@ -283,7 +283,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
         <!-- Header -->
         <div class="header">
           <div class="brand-left">
-            <img class="logo-img" src="${APP_LOGO_BASE64}" alt="aurasutra Logo" />
+            <img class="logo-img" src="${APP_LOGO_SRC}" alt="aurasutra Logo" />
             <div>
               <div class="logo-title">aurasutra</div>
               <div class="tagline">Official Digital Healthcare Prescription</div>
@@ -330,7 +330,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
         <!-- Footer -->
         <div class="footer-container">
           <div class="footer-brand">
-            <img class="footer-logo" src="${APP_LOGO_BASE64}" alt="aurasutra" />
+            <img class="footer-logo" src="${APP_LOGO_SRC}" alt="aurasutra" />
             <div class="footer-text">
               <strong>aurasutra</strong> is an AI-powered healthcare & telemedicine platform.
               <br/>
@@ -487,7 +487,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
       <body>
         <div class="header">
           <div class="brand-left">
-            <img class="logo-img" src="${APP_LOGO_BASE64}" alt="aurasutra Logo" />
+            <img class="logo-img" src="${APP_LOGO_SRC}" alt="aurasutra Logo" />
             <div>
               <div class="logo-title">aurasutra</div>
               <div class="tagline">Medication Adherence & Schedule Report</div>
@@ -536,7 +536,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
         <!-- Footer -->
         <div class="footer-container">
           <div class="footer-brand">
-            <img class="footer-logo" src="${APP_LOGO_BASE64}" alt="aurasutra" />
+            <img class="footer-logo" src="${APP_LOGO_SRC}" alt="aurasutra" />
             <div class="footer-text">
               <strong>aurasutra</strong> is an AI-powered healthcare & telemedicine platform.
               <br/>

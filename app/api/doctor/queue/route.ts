@@ -189,29 +189,24 @@ export async function PATCH(request: NextRequest) {
           previousValue: { is_paused: Boolean(state?.is_paused) },
           newValue: { is_paused: nextPaused },
         });
-        const affectedPatients = await tx`
-          SELECT DISTINCT ON (p.uid)
-            a.aid, a.token_number, a.mode, p.uid
+        const waitingPatients = await tx`
+          SELECT a.aid, a.token_number, p.uid
           FROM public.appointments a
           JOIN public.patients p ON p.pid = a.pid
           WHERE a.did = ${did}
             AND a.scheduled_date = ${queueDate}::date
-          ORDER BY
-            p.uid,
-            CASE WHEN a.mode = 'offline' THEN 0 ELSE 1 END,
-            a.created_at DESC
+            AND a.mode = 'offline'
+            AND a.status NOT IN ('completed', 'cancelled')
+            AND COALESCE(a.queue_status, 'waiting') IN ('waiting', 'called')
         `;
-        for (const wp of affectedPatients) {
-          const tokenLabel = wp.token_number != null
-            ? `Token #${formatTokenNumber(wp.token_number)}`
-            : 'your appointment';
+        for (const wp of waitingPatients) {
           notifications.push({
             uid: wp.uid,
             aid: wp.aid,
             title: nextPaused ? 'Clinic Queue Paused' : 'Clinic Queue Resumed',
             body: nextPaused
-              ? `The doctor has temporarily paused the OPD queue for ${tokenLabel}. Estimated arrival times may adjust.`
-              : `The OPD queue has resumed. Please keep an eye on your live countdown for ${tokenLabel}.`,
+              ? `The doctor has temporarily paused the OPD queue for Token #${formatTokenNumber(wp.token_number)}. Estimated arrival times may adjust.`
+              : `The OPD queue has resumed. Please keep an eye on your live countdown for Token #${formatTokenNumber(wp.token_number)}.`,
             kind: nextPaused ? 'queue_paused' : 'queue_resumed',
           });
         }
@@ -740,7 +735,7 @@ export async function PATCH(request: NextRequest) {
     });
 
     for (const n of result.notifications) {
-      void notifyPatientToken(n.uid, n.aid, n.title, n.body, n.kind);
+      await notifyPatientToken(n.uid, n.aid, n.title, n.body, n.kind);
     }
 
     return NextResponse.json({ success: true });

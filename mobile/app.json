@@ -116,7 +116,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#EEF3FB",
+          "backgroundColor": "#F2F1F0",
           "image": "./assets/images/splash-blank.png",
           "imageWidth": 1,
           "resizeMode": "contain"
@@ -125,7 +125,6 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow this app to use your location to help patients find your clinic.",
           "locationWhenInUsePermission": "Allow this app to use your location to fill your clinic address so patients can find you."
         }
       ]

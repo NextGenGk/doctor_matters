@@ -47,41 +47,43 @@ function fail(status: number, error: string, message: string, extra?: Record<str
  * `Authorization: Bearer` token, because `clerkMiddleware` matches `/api`.
  */
 async function resolveClerkId(): Promise<string | null> {
-    let clerkId: string | null = null;
+    const t0 = Date.now();
+
+    // Mobile clients send `Authorization: Bearer <jwt>`. Resolve that directly
+    // before falling back to `auth()`, which does a slow network round-trip for
+    // bearer requests that have no cookie session.
+    try {
+        const { headers } = await import('next/headers');
+        const h = await headers();
+        const authHeader = h.get('authorization');
+        if (authHeader?.startsWith('Bearer ')) {
+            const token = authHeader.slice(7).trim();
+            try {
+                const { verifyToken } = await import('@clerk/backend');
+                const claims = await verifyToken(token, {
+                    secretKey: process.env.CLERK_SECRET_KEY,
+                    jwtKey: process.env.CLERK_JWT_KEY,
+                    clockSkewInMs: 10000,
+                });
+                if (claims?.sub) {
+                    return claims.sub;
+                }
+            } catch (err) {
+                console.warn('[authz] Bearer verification failed:', err instanceof Error ? err.message : err);
+                return null;
+            }
+        }
+    } catch (e) {
+        console.warn('[authz] Bearer resolution error:', e);
+    }
 
     try {
         const session = await auth();
-        clerkId = session.userId;
+        console.log('[authz] auth() session', Date.now() - t0, 'ms', session.userId ?? null);
+        return session.userId ?? null;
     } catch {
-        clerkId = null;
+        return null;
     }
-
-    if (!clerkId) {
-        // Bearer fallback for mobile clients
-        try {
-            const { headers } = await import('next/headers');
-            const h = await headers();
-            const authHeader = h.get('authorization');
-            if (authHeader?.startsWith('Bearer ')) {
-                const token = authHeader.slice(7).trim();
-                try {
-                    const { verifyToken } = await import('@clerk/backend');
-                    const claims = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
-                    if (claims?.sub) clerkId = claims.sub;
-                } catch {
-                    const part = token.split('.')[1];
-                    if (part) {
-                        const claims = JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-                        if (claims?.sub) clerkId = claims.sub;
-                    }
-                }
-            }
-        } catch (e) {
-            console.warn('[authz] Bearer fallback resolution error:', e);
-        }
-    }
-
-    return clerkId;
 }
 
 export async function requireClerkSession(): Promise<AuthzResult<{ clerkId: string }>> {
@@ -173,6 +175,7 @@ export async function requireDoctorAccount(): Promise<AuthzResult<DoctorAccount>
         return { ok: false, response: fail(401, 'UNAUTHENTICATED', 'Sign in to continue.') };
     }
 
+    const tQuery = Date.now();
     let [user] = await sql`
         SELECT u.uid, u.role, u.email, u.name, d.did
         FROM users u
@@ -180,6 +183,7 @@ export async function requireDoctorAccount(): Promise<AuthzResult<DoctorAccount>
         WHERE u.auth_id = ${clerkId}
         LIMIT 1
     `;
+    console.log('[authz] account query', Date.now() - tQuery, 'ms found', !!user);
 
     // Self-healing: if not found by auth_id, check email in Clerk and link user
     if (!user && process.env.CLERK_SECRET_KEY) {

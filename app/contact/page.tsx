@@ -42,9 +42,9 @@ export default function ContactPage() {
             <p className="text-xs font-bold uppercase tracking-widest text-blue-500 mb-3">Phone</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="rounded-xl p-4 sm:p-5 bg-blue-50 border border-blue-100">
-                <p className="text-xs sm:text-sm text-blue-600 mb-1">Abeer Kapoor — Founder</p>
-                <a href="tel:+919770075755" className="text-sm sm:text-base font-medium text-blue-900 hover:underline">
-                  +91 97700 75755
+                <p className="text-xs sm:text-sm text-blue-600 mb-1">AuraSutra Support — Chhattisgarh, India</p>
+                <a href="tel:+919039617893" className="text-sm sm:text-base font-medium text-blue-900 hover:underline">
+                  +91 90396 17893
                 </a>
               </div>
               <div className="rounded-xl p-4 sm:p-5 bg-blue-50 border border-blue-100">

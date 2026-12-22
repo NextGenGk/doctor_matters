@@ -23,6 +23,7 @@ import { COLORS, FONTS } from '../constants/theme';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { AuthBadge } from '../components/AuthBadge';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TermsAgreementCheckbox } from '../components/TermsAgreementCheckbox';
 import { OtpInput } from '../components/OtpInput';
 
 type SignInResource = NonNullable<ReturnType<typeof useClerk>['client']['signIn']>;
@@ -43,6 +44,7 @@ export default function SignInScreen() {
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -131,6 +133,10 @@ export default function SignInScreen() {
       setErrorMessage('Please enter your password.');
       return;
     }
+    if (!acceptedTerms) {
+      setErrorMessage('Please agree to the Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
 
     setLoading(true);
     setErrorMessage('');
@@ -207,7 +213,7 @@ export default function SignInScreen() {
       style={styles.container}
       resizeMode="cover"
     >
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
         <KeyboardAvoidingView
@@ -315,6 +321,15 @@ export default function SignInScreen() {
                   <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
 
+                <TermsAgreementCheckbox
+                  checked={acceptedTerms}
+                  onToggle={() => {
+                    setAcceptedTerms((v) => !v);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  error={!acceptedTerms && !!errorMessage}
+                />
+
                 {/* Sign In CTA Button (Blue) */}
                 <TouchableOpacity
                   style={[
@@ -345,6 +360,7 @@ export default function SignInScreen() {
                 <GoogleSignInButton
                   label="Continue with Google"
                   scheme="aurasutradoctor"
+                  disabled={!acceptedTerms}
                   onSuccess={handleGoogleSuccess}
                   onError={(err) => {
                     const msg = err?.errors?.[0]?.message || 'Google sign in was cancelled or failed';
@@ -359,7 +375,7 @@ export default function SignInScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.bottomLinkText}>
-                    Don't have an account?{' '}
+                    Don&apos;t have an account?{' '}
                     <Text style={styles.bottomLinkHighlight}>Sign up</Text>
                   </Text>
                 </TouchableOpacity>
@@ -372,7 +388,7 @@ export default function SignInScreen() {
           {/* Footer Brand pinned to bottom */}
           <View style={styles.bottomFooterContainer}>
             <Text style={styles.footerBrandText}>
-              An <Text style={styles.frequnSyncText}>FrequnSync</Text> Product
+              An <Text style={styles.frequnSyncText}>FrequnSync Genz</Text> Product
             </Text>
           </View>
         </KeyboardAvoidingView>

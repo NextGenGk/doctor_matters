@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { ensurePushChannel } from './notificationChannels';
+import { ensurePushChannel, isExpoGo } from './notificationChannels';
 
 // Local, on-device reminders for medication doses. Scheduling is a rolling
 // window (not the whole prescription) because iOS caps scheduled local
@@ -53,7 +53,7 @@ export async function configureDoseNotifications() {
     }),
   });
 
-  if (Platform.OS === 'android') {
+  if (Platform.OS === 'android' && !isExpoGo) {
     try {
       await n.setNotificationChannelAsync(CHANNEL_ID, {
         name: 'Medication Reminders',
@@ -83,7 +83,7 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   if (!n) return false;
 
   try {
-    if (Platform.OS === 'android') {
+    if (Platform.OS === 'android' && !isExpoGo) {
       await n.setNotificationChannelAsync(CHANNEL_ID, {
         name: 'Medication Reminders',
         importance: n.AndroidImportance.MAX,
@@ -119,7 +119,8 @@ function isGranted(status: import('expo-notifications').NotificationPermissionsS
   if (!n) return false;
 
   return (
-    status.granted ||
+    status.status === 'granted' ||
+    Boolean((status as { granted?: boolean }).granted) ||
     status.ios?.status === n.IosAuthorizationStatus.PROVISIONAL
   );
 }
@@ -198,7 +199,7 @@ export async function syncDoseNotifications(records: DoseRecord[]): Promise<void
         trigger: {
           type: n.SchedulableTriggerInputTypes.DATE,
           date,
-          channelId: CHANNEL_ID,
+          ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
         },
       });
     }

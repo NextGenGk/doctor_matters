@@ -11,8 +11,8 @@ export function useDoctorDashboard(uid: string | null, token: string | null) {
       if (!data.success) throw new Error(data.error || 'Dashboard fetch failed');
       return data;
     },
-    staleTime: 5000,
-    refetchInterval: 5000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
     enabled: !!(uid && uid.length > 0 && token),
   });
 }

@@ -130,7 +130,7 @@ export default function FinanceScreen() {
 
   if (isLoading) return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>
     </SafeAreaView>
@@ -138,7 +138,7 @@ export default function FinanceScreen() {
 
   if (isError || !finance) return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.center}>
         <Text style={styles.centerTitle}>Could not load wallet</Text>
@@ -155,7 +155,7 @@ export default function FinanceScreen() {
   if (!isProfileComplete) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+        <StatusBar barStyle="light-content" animated />
         {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
         <View style={styles.navHeader}>
           <TouchableOpacity
@@ -291,7 +291,7 @@ export default function FinanceScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} animated />
+      <StatusBar barStyle="light-content" animated />
       {insets.top > 0 && <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />}
       <View style={styles.navHeader}>
         <TouchableOpacity

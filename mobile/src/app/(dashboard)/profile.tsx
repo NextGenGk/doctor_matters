@@ -208,6 +208,7 @@ export default function DoctorProfileScreen() {
   const [isVerified, setIsVerified] = useState(false);
   const [verificationRequested, setVerificationRequested] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [agreeLegal, setAgreeLegal] = useState(false);
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [showPrefixPicker, setShowPrefixPicker] = useState(false);
 
@@ -240,6 +241,40 @@ export default function DoctorProfileScreen() {
     }
   };
 
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const performDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      const token = await getToken();
+      const response = await fetchWithAuth('/api/doctor/account', token, {
+        method: 'DELETE',
+      });
+      const data = await response.json();
+      if (!response.ok || !data?.success) {
+        showAlert('Deletion Failed', data?.error || 'Could not delete your account. Please try again.');
+        setDeletingAccount(false);
+        return;
+      }
+      await signOut();
+      router.replace('/sign-in');
+    } catch {
+      showAlert('Network Error', 'Please check your connection and try again.');
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    showConfirm(
+      'Delete Account',
+      'This will permanently delete your login and personal contact details. Legally required clinical, prescription, and payout records are retained in de-identified form. Continue?',
+      performDeleteAccount,
+      'Delete Account',
+      'Cancel',
+      true
+    );
+  };
+
   const handleLogout = () => {
     // Alert is a no-op on react-native-web, which would turn this into a dead
     // button there. Confirm natively, act directly on web.
@@ -258,6 +293,7 @@ export default function DoctorProfileScreen() {
 
   useEffect(() => {
     if (profile) {
+      queueMicrotask(() => {
       setIsVerified(profile.doctor.is_verified);
       if (profile.doctor.verification_requested) setVerificationRequested(true);
       let dbName = profile.user.name;
@@ -290,11 +326,14 @@ export default function DoctorProfileScreen() {
       setClinicLocation(location);
       setManualLat(location ? String(location.latitude) : '');
       setManualLng(location ? String(location.longitude) : '');
+      });
     }
 
     if (finance) {
-      if (finance.bankForm) setBankForm(prev => ({ ...prev, ...finance.bankForm }));
-      if (finance.payoutMethod) setPayoutMethod(finance.payoutMethod as any);
+      queueMicrotask(() => {
+        if (finance.bankForm) setBankForm(prev => ({ ...prev, ...finance.bankForm }));
+        if (finance.payoutMethod) setPayoutMethod(finance.payoutMethod as any);
+      });
     }
   }, [profile, finance]);
 
@@ -435,11 +474,62 @@ export default function DoctorProfileScreen() {
     showToast(t('Clinic location set'), undefined, 'success');
   };
 
+  const normalizePhone10 = (raw: string) => {
+    const digits = (raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+    return digits.slice(0, 10);
+  };
+
+  const sanitizeLetters = (raw: string, maxLen = 60) =>
+    raw.replace(/[^a-zA-Z\s.'-]/g, '').slice(0, maxLen);
+
+  const isValidIndianPhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    return /^[6-9]\d{9}$/.test(digits) && !/^(\d)\1{9}$/.test(digits);
+  };
+
   const handleProfileSubmit = async () => {
+    const trimmedName = (formData.name || '').trim();
+    if (trimmedName.length < 2) {
+      showToast('Invalid Name', 'Please enter your valid full name (at least 2 characters).', 'error');
+      return;
+    }
+
+    const phoneDigits = normalizePhone10(formData.phone || '');
+    if (formData.phone?.trim() && !isValidIndianPhone(phoneDigits)) {
+      showToast('Invalid Phone Number', 'Please enter a valid 10-digit mobile number.', 'error');
+      return;
+    }
+
+    if (formData.years_of_experience?.trim()) {
+      const exp = Number(formData.years_of_experience);
+      if (!Number.isInteger(exp) || exp < 0 || exp > 70) {
+        showToast('Invalid Experience', 'Years of experience must be between 0 and 70.', 'error');
+        return;
+      }
+    }
+
+    if (formData.consultation_fee?.trim()) {
+      const fee = Number(formData.consultation_fee);
+      if (!Number.isFinite(fee) || fee < 1 || fee > 50000) {
+        showToast('Invalid Consultation Fee', 'Consultation fee must be between ₹1 and ₹50,000.', 'error');
+        return;
+      }
+    }
+
+    if (formData.postal_code?.trim() && !/^\d{6}$/.test(formData.postal_code.trim())) {
+      showToast('Invalid Pincode', 'Please enter a valid 6-digit pincode.', 'error');
+      return;
+    }
+
     setSaving(true);
     try {
       const token = await getToken();
-      await updateProfileMutation.mutateAsync({ uid, data: formData, token });
+      await updateProfileMutation.mutateAsync({
+        uid,
+        data: { ...formData, name: trimmedName, phone: phoneDigits || formData.phone },
+        token,
+      });
       // The doctor row now exists, so a registration that failed during sign-in
       // can succeed and enable background/terminated push delivery.
       await registerPushNotifications(getToken);
@@ -452,6 +542,36 @@ export default function DoctorProfileScreen() {
   };
 
   const handleBankSubmit = async () => {
+    const holder = (bankForm.accountHolderName || '').trim();
+    if (holder.length < 2) {
+      showToast('Invalid Holder Name', 'Please enter the account holder name (at least 2 characters).', 'error');
+      return;
+    }
+
+    if (payoutMethod === 'bank') {
+      const acc = (bankForm.accountNumber || '').replace(/\D/g, '');
+      const ifsc = (bankForm.ifscCode || '').trim().toUpperCase();
+      const bank = (bankForm.bankName || '').trim();
+      if (!/^\d{9,18}$/.test(acc)) {
+        showToast('Invalid Account Number', 'Account number must be 9 to 18 digits.', 'error');
+        return;
+      }
+      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+        showToast('Invalid IFSC Code', 'Please enter a valid 11-character IFSC code (e.g. SBIN0001234).', 'error');
+        return;
+      }
+      if (bank.length < 2) {
+        showToast('Invalid Bank Name', 'Please enter your bank name.', 'error');
+        return;
+      }
+    } else {
+      const upi = (bankForm.payoutUpiId || '').trim();
+      if (!/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/.test(upi)) {
+        showToast('Invalid UPI ID', 'Please enter a valid UPI ID (e.g. name@upi).', 'error');
+        return;
+      }
+    }
+
     setSavingBank(true);
     try {
       const token = await getToken();
@@ -582,12 +702,12 @@ export default function DoctorProfileScreen() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Full Name</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.name} onChangeText={(t) => setFormData({...formData, name: t})} placeholder="John Doe" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.name} onChangeText={(t) => setFormData({...formData, name: sanitizeLetters(t, 60)})} maxLength={60} placeholder="John Doe" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Phone</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.phone} onChangeText={(t) => setFormData({...formData, phone: t})} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={normalizePhone10(formData.phone)} onChangeText={(t) => setFormData({...formData, phone: t.replace(/\D/g, '').slice(0, 10)})} maxLength={10} keyboardType="phone-pad" placeholder="10-digit mobile number" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={{ paddingVertical: 12, paddingHorizontal: 14 }}>
@@ -621,22 +741,22 @@ export default function DoctorProfileScreen() {
           <View style={styles.cardGroup}>
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Qualification</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.qualification} onChangeText={(t) => setFormData({...formData, qualification: t})} placeholder="MBBS, MD" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.qualification} onChangeText={(t) => setFormData({...formData, qualification: t.slice(0, 80)})} maxLength={80} placeholder="MBBS, MD" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Registration No.</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.registration_number} onChangeText={(t) => setFormData({...formData, registration_number: t})} placeholder="e.g. 12345" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.registration_number} onChangeText={(t) => setFormData({...formData, registration_number: t.replace(/[^a-zA-Z0-9\-\/]/g, '').slice(0, 30)})} maxLength={30} placeholder="e.g. 12345" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Years of Exp</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.years_of_experience} onChangeText={(t) => setFormData({...formData, years_of_experience: t})} keyboardType="number-pad" placeholder="Years" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.years_of_experience} onChangeText={(t) => setFormData({...formData, years_of_experience: t.replace(/\D/g, '').slice(0, 2)})} maxLength={2} keyboardType="number-pad" placeholder="Years" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Consultation Fee</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.consultation_fee} onChangeText={(t) => setFormData({...formData, consultation_fee: t})} keyboardType="number-pad" placeholder="Fee in ₹" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.consultation_fee} onChangeText={(t) => setFormData({...formData, consultation_fee: t.replace(/\D/g, '').slice(0, 5)})} maxLength={5} keyboardType="number-pad" placeholder="Fee in ₹" placeholderTextColor={COLORS.gray} />
             </View>
           </View>
 
@@ -739,12 +859,12 @@ export default function DoctorProfileScreen() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>City</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.city} onChangeText={(t) => setFormData({...formData, city: t})} placeholder="City" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.city} onChangeText={(t) => setFormData({...formData, city: sanitizeLetters(t, 50)})} maxLength={50} placeholder="City" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>State</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={formData.state} onChangeText={(t) => setFormData({...formData, state: t})} placeholder="State" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={formData.state} onChangeText={(t) => setFormData({...formData, state: sanitizeLetters(t, 50)})} maxLength={50} placeholder="State" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.geoSection}>
@@ -841,8 +961,32 @@ export default function DoctorProfileScreen() {
             </View>
           </View>
 
+          <View style={{ backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', borderRadius: 12, padding: 14, marginBottom: 14 }}>
+            <Text style={{ fontSize: 12, color: '#92400E', lineHeight: 18 }}>
+              <Text style={{ fontWeight: '700' }}>Intermediary Notice (Sec. 79 IT Act, 2000): </Text>
+              AuraSutra acts solely as a technology intermediary. All clinical consultations, diagnoses, prescriptions, and patient outcomes are strictly between you (the independent practitioner) and the patient.
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 16 }}
+            onPress={() => setAgreeLegal(!agreeLegal)}
+            activeOpacity={0.8}
+          >
+            <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: agreeLegal ? COLORS.primary : '#9CA3AF', backgroundColor: agreeLegal ? COLORS.primary : '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
+              {agreeLegal && <Check size={14} color="#FFFFFF" strokeWidth={3} />}
+            </View>
+            <Text style={{ flex: 1, fontSize: 12, color: '#4B5563', lineHeight: 18 }}>
+              I consent under the DPDP Act, 2023 to process my practitioner &amp; payout details, accept essential session storage/cookies, and acknowledge my sole clinical responsibility toward patients.
+            </Text>
+          </TouchableOpacity>
+
           <View style={styles.footer}>
-            <TouchableOpacity style={styles.saveButton} onPress={handleProfileSubmit} disabled={saving}>
+            <TouchableOpacity
+              style={[styles.saveButton, (!agreeLegal || saving) && { opacity: 0.5 }]}
+              onPress={handleProfileSubmit}
+              disabled={!agreeLegal || saving}
+            >
               {saving ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.saveButtonText}><TranslatedText>Save Profile Info</TranslatedText></Text>}
             </TouchableOpacity>
           </View>
@@ -863,7 +1007,7 @@ export default function DoctorProfileScreen() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Holder Name</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={bankForm.accountHolderName} onChangeText={t => setBankForm({...bankForm, accountHolderName: t})} placeholder="Name on account" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={bankForm.accountHolderName} onChangeText={t => setBankForm({...bankForm, accountHolderName: sanitizeLetters(t, 60)})} maxLength={60} placeholder="Name on account" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             
@@ -871,23 +1015,23 @@ export default function DoctorProfileScreen() {
               <>
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}><TranslatedText>Account No.</TranslatedText></Text>
-                  <TextInput style={styles.rowInput} value={bankForm.accountNumber} onChangeText={t => setBankForm({...bankForm, accountNumber: t})} placeholder="Account number" placeholderTextColor={COLORS.gray} keyboardType="number-pad" />
+                  <TextInput style={styles.rowInput} value={bankForm.accountNumber} onChangeText={t => setBankForm({...bankForm, accountNumber: t.replace(/\D/g, '').slice(0, 18)})} maxLength={18} placeholder="Account number" placeholderTextColor={COLORS.gray} keyboardType="number-pad" />
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}><TranslatedText>IFSC Code</TranslatedText></Text>
-                  <TextInput style={styles.rowInput} value={bankForm.ifscCode} onChangeText={t => setBankForm({...bankForm, ifscCode: t})} placeholder="e.g. SBIN0001234" placeholderTextColor={COLORS.gray} autoCapitalize="characters" />
+                  <TextInput style={styles.rowInput} value={bankForm.ifscCode} onChangeText={t => setBankForm({...bankForm, ifscCode: t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11)})} maxLength={11} placeholder="e.g. SBIN0001234" placeholderTextColor={COLORS.gray} autoCapitalize="characters" />
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}><TranslatedText>Bank Name</TranslatedText></Text>
-                  <TextInput style={styles.rowInput} value={bankForm.bankName} onChangeText={t => setBankForm({...bankForm, bankName: t})} placeholder="Bank name" placeholderTextColor={COLORS.gray} />
+                  <TextInput style={styles.rowInput} value={bankForm.bankName} onChangeText={t => setBankForm({...bankForm, bankName: sanitizeLetters(t, 60)})} maxLength={60} placeholder="Bank name" placeholderTextColor={COLORS.gray} />
                 </View>
               </>
             ) : (
               <View style={styles.row}>
                 <Text style={styles.rowLabel}><TranslatedText>UPI ID</TranslatedText></Text>
-                <TextInput style={styles.rowInput} value={bankForm.payoutUpiId} onChangeText={t => setBankForm({...bankForm, payoutUpiId: t})} placeholder="name@upi" placeholderTextColor={COLORS.gray} />
+                <TextInput style={styles.rowInput} value={bankForm.payoutUpiId} onChangeText={t => setBankForm({...bankForm, payoutUpiId: t.replace(/\s/g, '').slice(0, 60)})} maxLength={60} autoCapitalize="none" placeholder="name@upi" placeholderTextColor={COLORS.gray} />
               </View>
             )}
           </View>
@@ -916,12 +1060,40 @@ export default function DoctorProfileScreen() {
 
           </View>
 
+          <Text style={styles.groupHeader}><TranslatedText>LEGAL & PRIVACY</TranslatedText></Text>
+          <View style={styles.cardGroup}>
+            <TouchableOpacity
+              style={styles.menuRow}
+              onPress={() => Linking.openURL('https://www.aurasutra.org/doctor/privacy-policy')}
+            >
+              <Text style={styles.menuRowText}><TranslatedText>Doctor Privacy Policy</TranslatedText></Text>
+              <ChevronRight size={18} color={COLORS.gray} />
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <TouchableOpacity
+              style={styles.menuRow}
+              onPress={() => Linking.openURL('https://www.aurasutra.org/doctor/delete-account')}
+            >
+              <Text style={styles.menuRowText}><TranslatedText>Account Deletion Information</TranslatedText></Text>
+              <ChevronRight size={18} color={COLORS.gray} />
+            </TouchableOpacity>
+          </View>
+
           <Text style={styles.groupHeader}><TranslatedText>SESSION</TranslatedText></Text>
           <View style={styles.cardGroup}>
-            <TouchableOpacity style={styles.logoutRow} onPress={handleLogout} disabled={signingOut}>
+            <TouchableOpacity style={styles.logoutRow} onPress={handleLogout} disabled={signingOut || deletingAccount}>
               <LogOut size={20} color="#FFFFFF" />
               <Text style={styles.logoutRowText}><TranslatedText>Log Out</TranslatedText></Text>
               {signingOut && <ActivityIndicator size="small" color={COLORS.white} />}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.logoutRow, { marginTop: 10, backgroundColor: '#991B1B' }]}
+              onPress={handleDeleteAccount}
+              disabled={signingOut || deletingAccount}
+            >
+              <Trash2 size={20} color="#FFFFFF" />
+              <Text style={styles.logoutRowText}><TranslatedText>Delete Account</TranslatedText></Text>
+              {deletingAccount && <ActivityIndicator size="small" color={COLORS.white} />}
             </TouchableOpacity>
           </View>
 

@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash } from 'crypto';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { DoctorCacheKeys } from '@/lib/cache/keys';
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,11 +19,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, result: text });
     }
 
+    const hash = createHash('sha256')
+      .update(JSON.stringify({ text, sourceLocale: sourceLocale || 'en', targetLocale, type }))
+      .digest('hex');
+    const cacheKey = DoctorCacheKeys.translate(hash);
+    const cached = await cacheGet(cacheKey);
+    if (cached !== null) {
+      return NextResponse.json({ success: true, result: cached });
+    }
+
+    const lingoApiKey = process.env.LINGODOTDEV_API_KEY;
+    if (!lingoApiKey) {
+      return NextResponse.json(
+        { success: false, error: 'Translation service is not configured' },
+        { status: 500 }
+      );
+    }
+
     // Dynamically import Lingo.dev SDK (server-side only)
     const { LingoDotDevEngine } = await import('lingo.dev/sdk');
-    
+
     const lingoDotDev = new LingoDotDevEngine({
-      apiKey: process.env.LINGODOTDEV_API_KEY || process.env.NEXT_PUBLIC_LINGODOTDEV_API_KEY || '',
+      apiKey: lingoApiKey,
       batchSize: 100,
       idealBatchItemSize: 1000,
     });
@@ -55,6 +75,7 @@ export async function POST(request: NextRequest) {
         throw new Error('Invalid translation type');
     }
 
+    await cacheSet(cacheKey, result, 14 * 24 * 60 * 60);
     return NextResponse.json({ success: true, result });
   } catch (error) {
     console.error('Translation API error:', error);
