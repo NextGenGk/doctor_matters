@@ -36,7 +36,7 @@ export default function TermsPage() {
         <div className="bg-white rounded-2xl p-5 sm:p-8 md:p-10 shadow-sm border border-blue-100">
           <p className="text-gray-700 leading-relaxed mb-4 sm:mb-6 text-sm sm:text-base">
             These Terms and Conditions, along with privacy policy or other terms (&quot;Terms&quot;) constitute a binding
-            agreement by and between <strong>ABEER KAPOOR</strong> (&quot;Website Owner&quot; or &quot;we&quot; or &quot;us&quot; or &quot;our&quot;) and you
+            agreement by and between <strong>AuraSutra</strong> (&quot;Platform&quot;, &quot;Website Owner&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) and you
             (&quot;you&quot; or &quot;your&quot;) and relate to your use of our website, goods (as applicable) or services (as applicable) (collectively, &quot;Services&quot;).
           </p>
           <p className="text-gray-700 leading-relaxed mb-6">
@@ -59,7 +59,7 @@ export default function TermsPage() {
           <div className="mt-8 p-4 border rounded-xl border-blue-100 bg-blue-50">
             <h2 className="text-base sm:text-lg font-bold text-blue-800 mb-2">Grievance Officer</h2>
             <p className="text-gray-700 leading-relaxed text-sm sm:text-base">
-              In compliance with the Telemedicine Practice Guidelines 2020 and the Information Technology Act, 2000, any grievances or complaints regarding the platform may be addressed to the Grievance Officer: <strong>Abeer Kapoor</strong>, Email: <a href="mailto:grievance@aurasutra.org" className="font-semibold underline text-blue-600">grievance@aurasutra.org</a>. We will acknowledge receipt of your complaint within 48 hours and resolve it within 30 days.
+              In compliance with the Telemedicine Practice Guidelines 2020, the Information Technology Act, 2000, and the DPDP Act, 2023, any grievances or complaints regarding the platform may be addressed to the <strong>Grievance Officer (Jurisdiction: Chhattisgarh, India)</strong>, Email: <a href="mailto:grievance@aurasutra.org" className="font-semibold underline text-blue-600">grievance@aurasutra.org</a>. We will acknowledge receipt of your complaint within 48 hours and resolve it within 30 days.
             </p>
           </div>
         </div>
