@@ -355,7 +355,7 @@ export default function ForgotPasswordScreen() {
           {/* Footer Brand pinned to bottom */}
           <View style={styles.bottomFooterContainer}>
             <Text style={styles.footerBrandText}>
-              An <Text style={styles.frequnSyncText}>FrequnSync</Text> Product
+              An <Text style={styles.frequnSyncText}>FrequnSync Genz</Text> Product
             </Text>
           </View>
         </KeyboardAvoidingView>

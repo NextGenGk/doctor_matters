@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
         </div>
 
         <p style="text-align: center; color: #9ca3af; font-size: 11px; margin-top: 20px;">
-          AuraSutra by FrequnSync · Udyam MSME · Est. 2026
+          AuraSutra by FrequnSync Genz · Udyam MSME · Est. 2026
         </p>
       </div>
     `;

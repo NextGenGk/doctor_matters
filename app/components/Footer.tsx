@@ -129,7 +129,7 @@ export default function Footer() {
             rel="noopener noreferrer"
             className="text-white hover:text-white/85 transition-colors"
           >
-            FrequnSync
+            FrequnSync Genz
           </a>
           {' '}Product. <TranslatedText>All rights reserved.</TranslatedText>
         </p>

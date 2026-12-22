@@ -1063,7 +1063,7 @@ export default function DoctorProfileScreen() {
           <View style={styles.cardGroup}>
             <TouchableOpacity
               style={styles.menuRow}
-              onPress={() => Linking.openURL('https://www.aurasutra.org/privacy-policy')}
+              onPress={() => Linking.openURL('https://www.aurasutra.org/doctor/privacy-policy')}
             >
               <Text style={styles.menuRowText}><TranslatedText>Doctor Privacy Policy</TranslatedText></Text>
               <ChevronRight size={18} color={COLORS.gray} />
@@ -1071,7 +1071,7 @@ export default function DoctorProfileScreen() {
             <View style={styles.divider} />
             <TouchableOpacity
               style={styles.menuRow}
-              onPress={() => Linking.openURL('https://www.aurasutra.org/delete-account')}
+              onPress={() => Linking.openURL('https://www.aurasutra.org/doctor/delete-account')}
             >
               <Text style={styles.menuRowText}><TranslatedText>Account Deletion Information</TranslatedText></Text>
               <ChevronRight size={18} color={COLORS.gray} />

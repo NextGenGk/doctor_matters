@@ -4,7 +4,7 @@ import { Check } from 'lucide-react-native';
 import { COLORS, FONTS } from '../constants/theme';
 
 const TERMS_URL = 'https://www.aurasutra.org/terms-and-conditions';
-const PRIVACY_URL = 'https://www.aurasutra.org/privacy-policy';
+const PRIVACY_URL = 'https://www.aurasutra.org/doctor/privacy-policy';
 
 type TermsAgreementCheckboxProps = {
   checked: boolean;
