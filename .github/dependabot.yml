@@ -4,7 +4,15 @@ updates:
     directory: "/"
     schedule:
       interval: "daily"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 1
+    pull-request-branch-name:
+      separator: "-"
+    commit-message:
+      prefix: "chore(doctor-deps)"
+    groups:
+      doctor-dependencies:
+        patterns:
+          - "*"
     ignore:
       - dependency-name: "react"
         update-types: ["version-update:semver-major"]
@@ -17,4 +25,8 @@ updates:
       - dependency-name: "next"
         update-types: ["version-update:semver-major"]
       - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native"
         update-types: ["version-update:semver-major"]
