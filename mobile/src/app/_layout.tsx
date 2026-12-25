@@ -63,6 +63,14 @@ const tokenCache = {
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
+let nativeSplashHidden = false;
+function hideNativeSplashOnce() {
+  if (nativeSplashHidden) return;
+  nativeSplashHidden = true;
+  SplashScreen.hideAsync().catch(() => {});
+}
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync('#F2F1F0').catch(() => {});
 try {
   if (!isExpoGo) SplashScreen.setOptions({ duration: 0, fade: false });
@@ -195,7 +203,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync().catch(() => {});
+      hideNativeSplashOnce();
     }
   }, [fontsLoaded, fontError]);
 
